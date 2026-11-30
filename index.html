@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Multi-Currency Forex P&amp;L Dashboard</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap">
+<style>
+:root{--navy:#14243a;--blue:#2563eb;--bg:#f4f7fb;--line:#e5eaf1;--muted:#64748b;--green:#12805c;--red:#c0392b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#172337;font:14px/1.45 Inter,Segoe UI,Arial,sans-serif}
+header{background:linear-gradient(115deg,#14243a,#203f68);color:white;padding:22px 28px}
+.head{max-width:1400px;margin:auto;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+h1{font-size:23px;margin:0 0 4px}.sub{color:#c7d5e7;font-size:13px}
+.status{font-size:12px;border:1px solid #ffffff55;border-radius:30px;padding:7px 12px;color:#eaf2ff}
+main{max-width:1400px;margin:22px auto;padding:0 20px 40px}
+.toolbar,.panel,.metric{background:white;border:1px solid var(--line);border-radius:13px;box-shadow:0 3px 14px #1c35500a}
+.toolbar{padding:14px;display:flex;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.field{display:flex;flex-direction:column;gap:5px;min-width:125px;flex:1}
+label{font-size:12px;font-weight:650;color:#526176}
+input,select{width:100%;border:1px solid #d7deea;border-radius:8px;padding:10px 11px;font:inherit;color:#172337;background:#fff;min-width:0}
+input:focus,select:focus{outline:2px solid #bfdbfe;border-color:#6095f4}
+button{border:0;border-radius:8px;padding:10px 14px;font-weight:650;font-size:13px;cursor:pointer}
+.primary{background:var(--blue);color:white}.secondary{background:#edf2f8;color:#26364d}.danger{background:#fff0ee;color:#b42318}.dark{background:#14243a;color:white}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;margin-bottom:16px}
+.metric{padding:16px 18px}.metric .k{font-size:12px;color:var(--muted);font-weight:650}.metric .v{font-size:23px;font-weight:750;margin-top:5px;font-variant-numeric:tabular-nums}.metric small{color:var(--muted)}
+.panel{padding:18px;margin-bottom:16px}.panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+h2{font-size:16px;margin:0}.hint{font-size:12px;color:var(--muted)}
+.formgrid{display:grid;grid-template-columns:repeat(7,minmax(110px,1fr));gap:10px;align-items:end}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:10px}
+table{border-collapse:collapse;width:100%;min-width:1050px;background:white}
+th{background:#f1f5fa;color:#43536a;text-align:right;font-size:11px;letter-spacing:.03em;padding:12px 11px;white-space:nowrap}
+th:nth-child(-n+3),td:nth-child(-n+3){text-align:left}
+td{border-top:1px solid var(--line);padding:11px;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+tr:hover td{background:#fafcff}.negative{color:var(--red)}.positive{color:var(--green)}
+.particular{font-weight:650}.pnl-row td{background:#f0f8f4;font-weight:750;color:#126044}
+.row-actions{display:flex;gap:6px;justify-content:flex-end}.mini{padding:6px 9px;font-size:11px}
+.empty{text-align:center!important;color:var(--muted);padding:28px}
+.note{background:#fff9e9;border:1px solid #f2dfaa;color:#71551b;padding:11px 13px;border-radius:9px;font-size:12px;margin-top:12px}
+footer{color:#78869a;text-align:center;font-size:11px;padding:10px}
+.hidden{display:none!important}
+@media(max-width:900px){.formgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){header{padding:18px}.head{align-items:flex-start}h1{font-size:19px}main{padding:0 10px 25px;margin-top:12px}.metrics{gap:7px}.metric{padding:11px}.metric .v{font-size:16px}.metric .k{font-size:10px}.formgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:13px}.toolbar{padding:11px}}
+#report{min-width:1250px;font-size:12px}#report th,#report td{padding:5px 8px;border:1px solid #9aa6b6;text-align:right}
+#report th{background:#92d050;color:#172337;text-align:center}#report thead{position:sticky;top:0}
+#report td.l{text-align:left}#report tr.open td{background:#e9803a}#report tr.in td{background:#b4c6e7}
+#report tr.pl td{background:#ffc000;font-weight:700}#report tfoot td{background:#92d050;font-weight:750}
+#report tr th.sep,#report tr td.sep{background:#000;border-color:#000;width:14px;min-width:14px;padding:0}
+#report .act{display:inline-flex;gap:4px;align-items:center;margin-right:10px;font-size:11px}#report .act .mini{padding:2px 6px}
+#report td.edit{cursor:cell}#report td.edit:hover,#report td.edit:focus{outline:2px solid #2563eb;outline-offset:-2px}
+#report td input{width:105px;padding:1px 3px;text-align:right;font-size:12px;border-radius:2px}
+body{font-family:Manrope,Segoe UI,Arial,sans-serif;background:#eef0fb}
+header{background:linear-gradient(110deg,#1b1450,#3b2f9e 55%,#0f8b8d);padding:30px 28px;border-bottom:5px solid #ffb703}
+header h1{font-size:28px;font-weight:800}main,.head{max-width:1600px}
+.toolbar,.panel{border:0;border-radius:16px;box-shadow:0 8px 26px #2a1f7a14}
+.metrics{grid-template-columns:repeat(5,1fr)}
+.metric{border:0;color:#fff;border-radius:16px;box-shadow:0 8px 20px #2a1f7a26;background:#3b2f9e}
+.metric:nth-child(2){background:#0b7274}.metric:nth-child(3){background:#a83e12}.metric:nth-child(4){background:#1b1450}.metric:nth-child(5){background:#7a2466}
+.metric .k,.metric small{color:#fffc}.metric .v{font-size:25px;font-weight:800}
+.primary{background:#3b2f9e}h2{font-size:18px;font-weight:800;color:#1b1450}
+#report th{background:#e9e8f8;color:#1b1450}#report th.g1{background:#3b2f9e;color:#fff}#report th.g2{background:#0b7274;color:#fff}#report th.g3{background:#a83e12;color:#fff}
+#report td{font-variant-numeric:tabular-nums;border-color:#cfd3e8}
+#report tr.in td{background:#f5f6ff}#report tr.open td{background:#ffe3d1;font-weight:700}#report tr.pl td{background:#ffd666}
+#report td[data-neg="true"]{color:#b3261e}#report tfoot td{background:#1b1450;color:#fff;font-size:13px;padding:10px 8px}
+#report tfoot{position:sticky;bottom:0}#report tr th.sep,#report tr td.sep{background:#000}
+@media(max-width:900px){.metrics{grid-template-columns:repeat(2,1fr)}}
+#auth{position:fixed;inset:0;z-index:50;overflow:auto;display:flex;padding:16px;background:linear-gradient(135deg,#1b1450,#3b2f9e 55%,#0f8b8d)}
+#authForm{margin:auto;width:100%;max-width:420px;display:flex;flex-direction:column;gap:11px}#authForm .field{flex:none}
+.shell{display:flex;align-items:flex-start}.shell main{flex:1;min-width:0;max-width:none}
+.side{position:sticky;top:0;width:210px;min-height:100vh;padding:22px 12px;background:#1b1450;display:flex;flex-direction:column;gap:8px}
+.side button{text-align:left;color:#fff;background:transparent;padding:13px 12px}.side button:hover{background:#ffffff1f}
+.side button[aria-current]{background:#ffb703;color:#1b1450}
+@media(max-width:800px){.shell{display:block}.side{position:static;width:auto;min-height:0;padding:10px;flex-direction:row;flex-wrap:wrap}}
+#report .due{display:block;font-size:10px;font-weight:700;white-space:nowrap}#report .due.pay{color:#ffb4a8}#report .due.rec{color:#8ff0c0}
+#lgTable th,#lgTable td,#lgSummary th,#lgSummary td{text-align:left;padding:8px 10px}#lgTable th{position:sticky;top:0}
+#lgTable td:nth-child(n+5):nth-child(-n+7),#lgTable th:nth-child(n+5):nth-child(-n+7){text-align:right}#lgTable tr:last-child td{background:#1b1450;color:#fff;font-weight:700}
+.cbgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,640px),1fr));gap:14px}.cbh{margin-bottom:8px}
+.cbt{min-width:0;width:100%;font-size:12px}.cbt th,.cbt td{text-align:left;padding:4px 5px;border:1px solid #cfd3e8}.cbt td.r{text-align:right}
+.cbt input,.cbt select{padding:5px;border-radius:3px;font-size:12px;min-width:80px}.cbt tr.tot td{background:#1b1450;color:#fff;font-weight:700}
+.calc{min-width:900px;border-collapse:collapse}.calc th,.calc td{border:1px solid #333;padding:6px 8px;text-align:right}
+.calc th{background:#ffd966;color:#111;text-align:left;font-size:13px}.calc td.in{background:#ffc000}.calc td.in input{min-width:100px;text-align:right;font-weight:700;border:1px solid #a87b00}
+.calc td.final{background:#ffff00;font-weight:800}.calc.sum{min-width:0;width:min(100%,420px);margin:18px auto}.calc.sum td:first-child,.calc.sum td:last-child{text-align:left}
+.warn{background:#e00000;color:#fff;font-weight:800;text-align:center;padding:10px}
+#note{width:100%;padding:11px;font:inherit;border:1px solid #d7deea;border-radius:8px;resize:vertical}#note[readonly]{background:#f1f3f9}
+
+:root{--ease:cubic-bezier(.2,.7,.2,1)}
+body{background:radial-gradient(900px 500px at 100% 0,#d9f3f1,transparent),radial-gradient(800px 600px at 0 100%,#ece4ff,transparent),#f1f2fb;background-attachment:fixed}
+header{background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27300%27%20height%3D%27110%27%20viewBox%3D%270%200%20300%20110%27%3E%3Cg%20fill%3D%27none%27%20stroke-width%3D%273%27%20stroke-linecap%3D%27round%27%3E%3Cpath%20d%3D%27M0%2090%2040%2070%2075%2082%20120%2045%20160%2060%20205%2025%20250%2040%20300%208%27%20stroke%3D%27%23ffb703%27/%3E%3Cpath%20d%3D%27M0%20105%2050%2095%2095%20100%20140%2078%20190%2088%20240%2062%20300%2068%27%20stroke%3D%27%235eead4%27%20opacity%3D%27.8%27/%3E%3C/g%3E%3Cg%20fill%3D%27%23fff%27%20opacity%3D%27.18%27%3E%3Crect%20x%3D%2710%27%20y%3D%2785%27%20width%3D%2712%27%20height%3D%2725%27%20rx%3D%273%27/%3E%3Crect%20x%3D%2738%27%20y%3D%2770%27%20width%3D%2712%27%20height%3D%2740%27%20rx%3D%273%27/%3E%3Crect%20x%3D%2766%27%20y%3D%2778%27%20width%3D%2712%27%20height%3D%2732%27%20rx%3D%273%27/%3E%3Crect%20x%3D%2794%27%20y%3D%2755%27%20width%3D%2712%27%20height%3D%2755%27%20rx%3D%273%27/%3E%3Crect%20x%3D%27122%27%20y%3D%2766%27%20width%3D%2712%27%20height%3D%2744%27%20rx%3D%273%27/%3E%3Crect%20x%3D%27150%27%20y%3D%2740%27%20width%3D%2712%27%20height%3D%2770%27%20rx%3D%273%27/%3E%3Crect%20x%3D%27178%27%20y%3D%2750%27%20width%3D%2712%27%20height%3D%2760%27%20rx%3D%273%27/%3E%3Crect%20x%3D%27206%27%20y%3D%2728%27%20width%3D%2712%27%20height%3D%2782%27%20rx%3D%273%27/%3E%3Crect%20x%3D%27234%27%20y%3D%2738%27%20width%3D%2712%27%20height%3D%2772%27%20rx%3D%273%27/%3E%3Crect%20x%3D%27262%27%20y%3D%2715%27%20width%3D%2712%27%20height%3D%2795%27%20rx%3D%273%27/%3E%3Crect%20x%3D%27290%27%20y%3D%2722%27%20width%3D%2712%27%20height%3D%2788%27%20rx%3D%273%27/%3E%3C/g%3E%3C/svg%3E") right 24px bottom/300px 110px no-repeat,linear-gradient(120deg,#1b1450,#3b2f9e,#0f8b8d,#3b2f9e);background-size:300px 110px,300% 300%;animation:flow 18s ease infinite;min-height:120px;display:flex;align-items:center}
+header .head{width:100%;padding-right:320px}
+.side{background:linear-gradient(180deg,#1b1450,#2a1f7a 60%,#0b5f66)}
+.side button{transition:transform .25s var(--ease),background .25s,box-shadow .25s}
+.side button:hover{transform:translateX(5px)}.side button[aria-current]{box-shadow:0 6px 18px #ffb70366}
+.side button::before{display:inline-block;width:26px}
+.side [data-tab="0"]::before{content:"💱"}.side [data-tab="1"]::before{content:"🏢"}.side [data-tab="2"]::before{content:"🌆"}.side [data-tab="3"]::before{content:"🌴"}.side [data-tab="4"]::before{content:"🏔️"}.side [data-tab="5"]::before{content:"🌾"}.side [data-tab="6"]::before{content:"🏙️"}.side [data-tab="7"]::before{content:"📒"}.side [data-tab="8"]::before{content:"💰"}.side [data-tab="9"]::before{content:"🧮"}.side [data-tab="10"]::before{content:"🕵️"}.side [data-tab="11"]{order:-1}.side [data-tab="11"]::before{content:"📊"}
+.panel,.toolbar{background:#fffffff0;animation:rise .5s var(--ease) backwards;transition:box-shadow .3s}
+.panel:hover{box-shadow:0 14px 34px #2a1f7a24}
+.metric{position:relative;overflow:hidden;animation:rise .6s var(--ease) backwards;transition:transform .25s var(--ease),box-shadow .25s}
+.metric:nth-child(2){animation-delay:.07s}.metric:nth-child(3){animation-delay:.14s}.metric:nth-child(4){animation-delay:.21s}.metric:nth-child(5){animation-delay:.28s}
+.metric::after{position:absolute;right:-6px;bottom:-24px;font-size:76px;font-weight:800;opacity:.16}
+.metric:nth-child(1)::after{content:"$"}.metric:nth-child(2)::after{content:"د.إ"}.metric:nth-child(3)::after{content:"₹"}.metric:nth-child(4)::after,.metric:nth-child(5)::after{content:"⇄"}
+.metric:hover{transform:translateY(-5px);box-shadow:0 16px 30px #2a1f7a45}
+button{transition:transform .2s var(--ease),filter .2s,box-shadow .2s}
+button:hover:not(:disabled){filter:brightness(1.1);box-shadow:0 5px 14px #1b145030}button:active:not(:disabled){transform:scale(.96)}button:disabled{opacity:.55;cursor:wait}
+button:focus-visible{outline:3px solid #ffb703;outline-offset:2px}
+input,select,textarea{transition:border-color .2s,box-shadow .2s}input:focus,select:focus,textarea:focus{box-shadow:0 0 0 4px #3b2f9e1f}
+#report td,#lgTable td,.cbt td,.calc td{transition:background-color .2s,box-shadow .2s}
+#report tbody tr:hover td:not(.sep),#lgTable tr:hover td,.cbt tbody tr:hover td{box-shadow:inset 0 0 0 100px #3b2f9e12}
+#auth{background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20width%3D%27240%27%20height%3D%27240%27%20viewBox%3D%270%200%20240%20240%27%3E%3Cg%20fill%3D%27none%27%20stroke%3D%27%23fff%27%20stroke-opacity%3D%27.14%27%20font-family%3D%27Arial%27%20font-size%3D%2734%27%3E%3Ccircle%20cx%3D%2760%27%20cy%3D%2760%27%20r%3D%2734%27%20stroke-width%3D%272%27/%3E%3Ctext%20x%3D%2750%27%20y%3D%2772%27%3E%24%3C/text%3E%3Ccircle%20cx%3D%27190%27%20cy%3D%27170%27%20r%3D%2740%27%20stroke-width%3D%272%27/%3E%3Ctext%20x%3D%27178%27%20y%3D%27182%27%3E%E2%82%B9%3C/text%3E%3Ctext%20x%3D%27170%27%20y%3D%2760%27%20font-size%3D%2724%27%3EAED%3C/text%3E%3Ctext%20x%3D%2745%27%20y%3D%27190%27%3E%E2%82%AC%3C/text%3E%3C/g%3E%3C/svg%3E"),linear-gradient(135deg,#1b1450,#3b2f9e,#0f8b8d,#2a1f7a);background-size:240px 240px,300% 300%;animation:flow 16s ease infinite}
+#authForm{border-radius:22px;box-shadow:0 30px 70px #0007;animation:pop .6s var(--ease) backwards;border-top:6px solid #ffb703}
+.warn{animation:glow 2.4s ease-in-out infinite}
+@keyframes flow{0%,100%{background-position:right 24px bottom,0 50%}50%{background-position:right 24px bottom,100% 50%}}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}}
+@keyframes pop{from{opacity:0;transform:scale(.92)}}
+@keyframes glow{50%{box-shadow:0 0 22px #e0000099}}
+#auth{background-repeat:repeat,no-repeat}
+@media(max-width:800px){header{background-size:0 0,300% 300%}header .head{padding-right:0}.side button:hover{transform:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.sumcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;margin-bottom:18px}
+.sumcard{border:1px solid #e2e4f4;border-radius:14px;padding:16px;background:#fff;animation:rise .5s var(--ease) backwards}
+.sumcard .line{display:flex;justify-content:space-between;gap:8px;margin-top:10px;flex-wrap:wrap}.sumcard .net{border-top:1px solid #e2e4f4;padding-top:10px;font-size:16px}
+.bar{height:9px;background:#eef0fb;border-radius:9px;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;animation:grow .9s var(--ease)}.bar i.pay{background:#d9480f}.bar i.rec{background:#12805c}
+@keyframes grow{from{width:0}}
+.tag{display:inline-block;font-size:10px;font-weight:800;border-radius:20px;padding:2px 7px;background:#eef0fb;color:#526176}.tag.pay{background:#ffe3d6;color:#a8330a}.tag.rec{background:#d8f5e8;color:#0b6b49}
+#sumTable{min-width:760px}#sumTable th:first-child,#sumTable td:first-child{text-align:left}#sumTable tr.grp td{font-weight:800;background:#f5f6ff}#sumTable .sub2{padding-left:28px}
+.link{background:none;color:#3b2f9e;padding:0;text-decoration:underline;font-size:14px}
+</style>
+</head>
+<body>
+<header><div class="head">
+ <div><h1>Multi-Currency Forex P&amp;L Dashboard</h1><div class="sub">Monthly reconciliation · USD · AED · INR</div></div>
+ <div class="status" id="connectionStatus">Not connected</div>
+</div></header>
+<div class="shell"><nav class="side" id="side" aria-label="Groups"></nav>
+<main>
+ <div id="auth"><form id="authForm" class="panel">
+  <h2>Forex P&amp;L Dashboard</h2>
+  <div class="field hidden"><label for="apiUrl">Web App URL</label><input id="apiUrl" type="url" readonly value="https://script.google.com/macros/s/AKfycby5o5P__TFJBEoK4cQpO0x3uK0wO7cDxUlviQK2CqyrxICd2gaPn-1Ek8BQAEEItYYy/exec" placeholder="https://script.google.com/macros/s/…/exec"></div>
+  <div class="actions"><button type="button" class="secondary" id="testBtn">Test Connection</button><button type="button" class="secondary hidden" id="saveUrlBtn">Save URL</button></div>
+  <div class="field"><label for="user">Username</label><input id="user" autocomplete="username"></div>
+  <div class="field"><label for="pass">Password (8 characters or more)</label><input id="pass" type="password" autocomplete="current-password"></div>
+  <div class="field"><label for="setup">Admin setup code (Admin sign up only)</label><input id="setup" type="password" autocomplete="off"></div>
+  <div class="actions"><button class="primary" type="submit">Log in</button><button type="button" class="dark" id="signupBtn">Sign up</button></div>
+  <div class="note" role="status" id="authMsg">Log in, or sign up and wait for Admin approval.</div>
+ </form></div>
+ <section class="toolbar"><div style="flex:1"><b id="who"></b><div class="hint"><span id="connDetail"></span> Last successful sync: <b id="lastSync">never</b></div></div>
+  <button class="secondary" id="usersBtn">Manage users</button><button class="primary" id="syncBtn">Sync Now</button><button class="dark" id="logoutBtn">Log out</button></section>
+ <section class="panel hidden" id="usersPanel"><h2>Users and permissions</h2><div id="usersList"></div></section>
+
+ <section class="toolbar">
+  <div class="field"><label for="filterYear">YEAR FILTER</label><select id="filterYear"><option value="">All years</option></select></div>
+  <div class="field"><label for="filterMonth">MONTH FILTER</label><select id="filterMonth"><option value="">All months</option></select></div>
+  <button class="secondary" id="exportBtn">Export Excel (CSV)</button>
+ </section>
+
+ <section class="metrics">
+  <div class="metric"><div class="k">USD EXTRA PAID</div><div class="v" id="totalUsd">0.00</div><small>All periods, both parties</small></div>
+  <div class="metric"><div class="k">AED EXTRA PAID</div><div class="v" id="totalAed">0.00</div><small>All periods, both parties</small></div>
+  <div class="metric"><div class="k">INR EXTRA PAID</div><div class="v" id="totalInr">0.00</div><small>All periods, both parties</small></div>
+  <div class="metric"><div class="k">USD ROE</div><div class="v" id="roeUsd">—</div><small>Extra Paid INR ÷ USD</small></div>
+  <div class="metric"><div class="k">AED ROE</div><div class="v" id="roeAed">—</div><small>Extra Paid INR ÷ AED</small></div>
+ </section>
+
+ <section class="panel">
+  <div class="panel-head"><div><h2 id="formTitle">Add Transaction</h2><div class="hint">Enter amounts as positive or negative numbers. Use the same sign convention as your source sheet.</div></div><button class="secondary" id="clearBtn">Clear form</button></div>
+  <form id="entryForm">
+   <input type="hidden" id="recordId">
+   <div class="formgrid">
+    <div class="field"><label for="year">YEAR *</label><input id="year" type="number" min="2000" max="2100" value="2025" required></div>
+    <div class="field"><label for="month">MONTH *</label><select id="month" required></select></div>
+    <div class="field"><label for="party">PARTY *</label><select id="party"><option>NIM</option><option>TURKEY B2B</option></select></div>
+    <div class="field"><label for="set">MONTH BLOCK</label><input id="set" type="number" min="1" value="1"></div>
+    <div class="field"><label for="particulars">PARTICULARS *</label><input id="particulars" list="particularOptions" placeholder="e.g. CONFIRMATION" required><datalist id="particularOptions"><option>CONFIRMATION</option><option>PAYMENT</option><option>BANK CHARGES</option><option>ADJUSTMENT</option><option>OPENING BALANCE</option><option>CLOSING BALANCE</option></datalist></div>
+    <div class="field"><label for="usd">USD</label><input id="usd" type="number" step="0.01" placeholder="0.00"></div>
+    <div class="field"><label for="aed">AED</label><input id="aed" type="number" step="0.01" placeholder="0.00"></div>
+    <div class="field"><label for="inr">INR</label><input id="inr" type="number" step="0.01" placeholder="0.00"></div>
+    <div class="field"><button class="primary" type="submit" id="saveBtn">Save transaction</button></div>
+   </div>
+  </form>
+  <div class="note">Forex P&amp;L = CONFIRMATION − PAYMENT + ADJUSTMENT. Extra Paid = OPENING BALANCE + all P&amp;L. USD ROE = INR ÷ USD and AED ROE = INR ÷ AED on the combined figures. Use month block 2 when a month appears twice.</div>
+ </section>
+
+ <section class="panel"><div class="panel-head"><h2>Party-wise Forex P&amp;L Statement</h2><div class="hint">Click a party figure to edit it. Enter saves, Esc cancels. Changing USD sets AED = USD × 3.67.</div></div><div class="tablewrap" style="max-height:70vh"><table id="report"></table></div></section>
+
+ 
+ <footer>Forex Dashboard · Data stored in Google Sheets · Currency amounts shown to 2 decimal places</footer>
+<section class="panel hidden" id="ledgerPanel">
+ <div class="panel-head"><div><h2>Forex Ledger</h2><div class="hint">Built automatically from all group tabs. Credit = payable, Debit = receivable. Make changes in the group tabs.</div></div><button type="button" class="secondary" id="lgExport">Export Ledger (CSV)</button></div>
+ <div class="actions" style="margin-bottom:12px">
+  <div class="field"><label for="lgGroup">GROUP</label><select id="lgGroup"><option value="">All groups</option></select></div>
+  <div class="field"><label for="lgParty">PARTY</label><select id="lgParty"><option value="">All parties</option></select></div>
+  <div class="field"><label for="lgCur">CURRENCY</label><select id="lgCur"><option value="inr">INR</option><option value="usd">USD</option><option value="aed">AED</option></select></div>
+  <div class="field"><label for="lgFrom">FROM</label><input id="lgFrom" type="month"></div>
+  <div class="field"><label for="lgTo">TO</label><input id="lgTo" type="month"></div>
+ </div>
+ <div class="tablewrap" style="margin-bottom:14px"><table id="lgSummary" style="min-width:650px"></table></div>
+ <div class="tablewrap" style="max-height:65vh"><table id="lgTable" style="min-width:850px"></table></div>
+</section>
+<section class="panel hidden" id="cbPanel">
+ <div class="panel-head"><div><h2>Cash Book (CB)</h2><div class="hint">Dr = Receipts, Cr = Payments. Enter in QC and ROE; Amount fills when both are numbers.</div></div><div class="field" style="flex:none"><label for="cbMonth">MONTH</label><input id="cbMonth" type="month"></div></div>
+ <div class="cbgrid" id="cbGrid"></div>
+ <div class="actions" style="margin-top:12px" id="cbButtons"><button type="button" class="primary" id="cbSave">Save entries</button><button type="button" class="secondary" id="cbMore">Add rows</button><button type="button" class="secondary" id="cbClear">Clear boxes</button></div>
+ <div id="cbIE"></div>
+</section>
+<section class="panel hidden" id="calcPanel">
+ <div class="panel-head"><div><h2>Calculator</h2><div class="hint">Fill the orange boxes. Demand AED = USD × 3.67.</div></div></div>
+ <div class="tablewrap"><table class="calc"><thead><tr><th>USD</th><th>usd to inr</th><th>INR</th><th>inr to aed</th><th>reaching</th><th>demand</th><th>short aed</th><th>short usd</th><th>DEMAND</th></tr></thead>
+ <tbody><tr><td class="in"><input id="cUsd" type="number" step="any" min="0" value="" aria-label="USD"></td><td class="in"><input id="cInr" type="number" step="any" min="0" value="" aria-label="usd to inr"></td><td id="oInr"></td><td class="in"><input id="cAed" type="number" step="any" min="0" value="" aria-label="inr to aed"></td><td id="oReach"></td><td id="oDemand"></td><td id="oShortAed"></td><td id="oShortUsd"></td><td id="oFinal" class="final"></td></tr></tbody></table></div>
+ <div class="actions" style="margin-top:12px"><button type="button" class="primary" id="calcSave">Save to Google Sheet</button><span class="hint" id="calcMsg" role="status"></span></div>
+ <table class="calc sum" id="oSummary"></table>
+ <div class="warn">USER IS ADVISED TO TAKE DECENT MARGIN IN SUCH BOOKINGS TO AVOID LOSSES</div>
+ <div class="field" style="margin-top:14px"><label for="note" id="noteLabel">NOTE FROM ADMIN</label><textarea id="note" rows="5" maxlength="2000" readonly></textarea></div>
+ <div class="actions" style="margin-top:8px"><button type="button" class="primary hidden" id="noteSave">Save note</button><span class="hint" id="noteMsg" role="status"></span></div>
+ <h2 style="margin:22px 0 8px">📎 Attachments</h2>
+ <div class="actions" id="fileBar"><input type="file" id="fileInput" multiple accept=".pdf,.jpg,.jpeg,.png,.gif,.webp,.doc,.docx,.xls,.xlsx,.csv,.txt" style="max-width:420px" aria-label="Choose files"><button type="button" class="primary" id="fileUpload">Upload</button></div>
+ <div class="hint" id="fileMsg" role="status">PDF, pictures, Word, Excel, CSV or text, up to 5 MB each.</div>
+ <div class="tablewrap" style="margin-top:8px"><table id="fileList" style="min-width:600px"></table></div>
+</section>
+<section class="panel hidden" id="auditPanel">
+ <div class="panel-head"><div><h2>Audit Log</h2><div class="hint">Latest 500 records, newest first. Admin only.</div></div>
+ <div class="actions"><input id="auSearch" placeholder="Search user, action, details…" aria-label="Search audit log" style="width:260px"><button type="button" class="secondary" id="auRefresh">Refresh</button><button type="button" class="secondary" id="auExport">Export CSV</button></div></div>
+ <div class="tablewrap" style="max-height:70vh"><table id="auTable" style="min-width:950px"></table></div>
+</section>
+<section class="panel hidden" id="sumPanel">
+ <div class="panel-head"><div><h2>Opening Summary: Debtors &amp; Creditors</h2><div class="hint">All periods. Payable = creditor (we owe). Receivable = debtor (owed to us). Click a group to open it.</div></div></div>
+ <div class="sumcards" id="sumCards"></div>
+ <div class="tablewrap"><table id="sumTable" style="min-width:760px"></table></div>
+</section>
+</main></div>
+<script>
+const MONTHS=['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+let records=[], editingId=null, backend='local';
+const $=id=>document.getElementById(id);
+const fmt=n=>{n=Number(n)||0;const s=Math.abs(n).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});return n<0?'('+s+')':s};
+const rate=(inr,foreign)=>Number(foreign) ? Number(inr)/Number(foreign) : null;
+const rateFmt=n=>n===null||!Number.isFinite(n)?'—':n.toLocaleString('en-IN',{minimumFractionDigits:4,maximumFractionDigits:4});
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function setStatus(t,ok=false){$('connectionStatus').textContent=t;$('connectionStatus').style.borderColor=ok?'#7de0b3':'#ffffff55';}
+const URL_KEY='forexDashboardApiUrl';
+let isAdmin=false, canAdd=false, role='', me='', token='', userList=[], apiUrl='', gen=0, syncing=false, writing=false, pendingId=null, baseVersion=null, snapshot='';
+async function api(action,data={},url=apiUrl){
+ const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),90000);
+ try{
+  // text/plain avoids a CORS preflight, which Apps Script cannot answer
+  const res=await fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action,token,...data}),signal:ctl.signal});
+  let out;try{out=await res.json();}catch(_){throw new Error('Unexpected reply. Check the /exec URL and that access is set to "Anyone".');}
+  if(out.auth===false)logout(out.error);
+  if(!out.ok)throw new Error(out.error||'Request failed');
+  if(out.token)token=out.token;
+  if(out.role){role=out.role;me=out.user;isAdmin=role==='ADMIN';canAdd=isAdmin||role==='EDITOR';}
+  if(out.users)userList=out.users;
+  if(out.tabs)myTabs=out.tabs;
+  if(out.files){files=out.files;renderFiles();}
+  if(out.file)received=out.file;
+  if(out.audit){auditRows=out.audit;renderAudit();}
+  if(out.cash)cash=out.cash;
+  if(typeof out.note==='string'){note=out.note;showNote();}
+  return out.records;
+ }catch(err){
+  if(err.name==='AbortError')throw new Error('Request timed out.');
+  if(err instanceof TypeError)throw new Error('Could not reach the Web App. Check the URL, deployment access and internet connection.');
+  throw err;
+ }finally{clearTimeout(timer);}
+}
+function accept(data){
+ if(document.querySelector('#report input'))return; // don't redraw while a cell is being typed in
+ records=data;const next=JSON.stringify([data,role,cash,myTabs]);
+ if(next!==snapshot){snapshot=next;syncTabs();render();}
+ setStatus('Google Sheets connected',true);$('connDetail').textContent='Connected. Refreshes every 15 seconds.';$('lastSync').textContent=new Date().toLocaleString('en-IN');
+}
+function fail(err){setStatus('Connection error');$('connDetail').textContent=err.message;}
+async function sync(){
+ if(!apiUrl||syncing||writing)return;
+ const g=gen;syncing=true;
+ try{const data=await api('list');if(g===gen)accept(data);}
+ catch(err){if(g===gen)fail(err);}
+ finally{syncing=false;}
+}
+const say=t=>$('authMsg').textContent=t;
+function urlOk(){const u=$('apiUrl').value.trim();if(/^https:\/\/script\.google\.com\/.+\/exec$/.test(u))return u;say('Enter the full Web App URL, ending in /exec.');}
+async function authenticate(action){
+ const url=urlOk();if(!url)return;
+ const data={user:$('user').value.trim().toLowerCase(),pass:$('pass').value,setup:$('setup').value};
+ if(action!=='ping'&&(!data.user||!data.pass)){say('Enter a username and password.');return;}
+ say('Please wait…');
+ try{
+  const records_=await api(action,data,url);
+  if(action==='ping'){say('Connection works.');return;}
+  if(action==='signup'){say(data.setup?'Admin account ready. Now log in.':'Request sent. Ask the Admin to approve it, then log in.');return;}
+  apiUrl=url;gen++;snapshot='';$('pass').value=$('setup').value='';$('auth').classList.add('hidden');accept(records_);selectTab(GROUPS.length+4);
+ }catch(err){say(err.message);}
+}
+function logout(msg){
+ const t=token;token='';if(t&&!msg)api('logout',{token:t}).catch(()=>{});
+ role=me='';isAdmin=canAdd=false;gen++;records=[];cash=[];auditRows=[];renderAudit();myTabs=[];files=[];received=null;renderFiles();note='';noteDirty=false;$('noteMsg').textContent='';userList=[];cbReset();snapshot='';const url=apiUrl;apiUrl='';
+ document.querySelectorAll('#report input').forEach(x=>x.remove());clearForm();render();$('usersPanel').classList.add('hidden');
+ $('auth').classList.remove('hidden');say(msg||'You are logged out.');
+}
+async function users(action='users',data={}){
+ try{await api(action,data);}catch(err){alert(err.message);}
+ $('usersList').innerHTML=userList.map(u=>`<p class="actions"><b style="min-width:160px">${esc(u.user)}</b><select data-user="${esc(u.user)}" style="width:200px"${u.user===me?' disabled':''}>${[['PENDING','Pending approval'],['VIEWER','Viewer (view only)'],['EDITOR','Data entry (add only)'],['ADMIN','Admin (full control)'],['REMOVE','Remove user']].map(([v,l])=>`<option value="${v}"${v===u.role?' selected':''}>${l}</option>`).join('')}</select>${[...GROUPS.map(x=>x.name),'Forex Ledger','CB','Calculator'].map((name,i)=>`<label><input type="checkbox" style="width:auto" data-user="${esc(u.user)}" value="${TAB_KEYS[i]}"${u.role==='ADMIN'||u.tabs.includes(TAB_KEYS[i])?' checked':''}${u.role==='ADMIN'?' disabled':''}> ${esc(name)}</label>`).join('')}</p>`).join('');
+}
+function saveUrl(){
+ const url=$('apiUrl').value.trim();
+ try{url?localStorage.setItem(URL_KEY,url):localStorage.removeItem(URL_KEY);$('connDetail').textContent=url?'URL saved in this browser.':'Saved URL removed.';}
+ catch(_){$('connDetail').textContent='This browser blocked saving the URL.';}
+}
+async function write(action,data){
+ if(!apiUrl){alert('Connect to your Web App first.');return false;}
+ if(writing){alert('Another change is still saving. Try again in a moment.');return false;}
+ writing=true;gen++;$('saveBtn').disabled=true;
+ try{accept(await api(action,data));return true;}
+ catch(err){fail(err);alert('Not confirmed: '+err.message+'\nUse Sync Now to check the sheet.');return false;}
+ finally{writing=false;$('saveBtn').disabled=false;}
+}
+function init(){
+ $('month').innerHTML=MONTHS.map(m=>`<option value="${m}">${m}</option>`).join('');
+ $('filterMonth').innerHTML='<option value="">All months</option>'+MONTHS.map(m=>`<option value="${m}">${m}</option>`).join('');
+ $('month').value='APR';
+ $('entryForm').addEventListener('submit',saveRecord);
+ $('clearBtn').onclick=clearForm;$('saveUrlBtn').onclick=()=>{saveUrl();say($('connDetail').textContent);};
+ $('authForm').onsubmit=e=>{e.preventDefault();authenticate('login');};
+ $('signupBtn').onclick=()=>authenticate('signup');$('testBtn').onclick=()=>authenticate('ping');
+ $('syncBtn').onclick=sync;$('logoutBtn').onclick=()=>logout();
+ $('usersBtn').onclick=()=>{if(!$('usersPanel').classList.toggle('hidden'))users();};
+ $('usersList').onchange=e=>{const el=e.target;if(el.type==='checkbox')return users('setTabs',{user:el.dataset.user,tabs:[...el.closest('p').querySelectorAll('input:checked')].map(x=>x.value)});if(el.value==='REMOVE'&&!confirm('Remove '+el.dataset.user+'?'))return users();users('setRole',{user:el.dataset.user,newRole:el.value});};
+ $('filterYear').onchange=render;$('filterMonth').onchange=render;
+ $('exportBtn').onclick=exportCsv;
+ $('usd').addEventListener('input',()=>{$('aed').value=$('usd').value===''?'':toAed(Number($('usd').value)).toFixed(2);});
+ $('side').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)selectTab(Number(b.dataset.tab));};
+ $('lgGroup').innerHTML='<option value="">All groups</option>'+GROUPS.map((x,n)=>`<option value="${n}">${esc(x.name)}</option>`).join('');
+ $('lgGroup').onchange=()=>{ledgerParties();renderLedger();};ledgerParties();
+ ['lgParty','lgCur','lgFrom','lgTo'].forEach(id=>$(id).onchange=renderLedger);
+ $('lgExport').onclick=exportLedger;
+ cbReset();$('cbMonth').onchange=renderCash;$('cbSave').onclick=saveCash;$('cbMore').onclick=()=>addRows(5);$('cbClear').onclick=()=>{cbReset();renderCash();};
+ $('cbGrid').onclick=cashClick;$('cbGrid').oninput=cashKeys;$('cbGrid').onkeydown=cashKeys;
+ ['cUsd','cInr','cAed'].forEach(id=>$(id).oninput=()=>{calcId=null;$('calcMsg').textContent='';calculate();});calculate();$('calcSave').onclick=saveCalc;
+ $('noteSave').onclick=saveNote;$('sumTable').onclick=e=>{const b=e.target.closest('[data-open]');if(b)selectTab(Number(b.dataset.open));};$('auSearch').oninput=renderAudit;$('auRefresh').onclick=loadAudit;$('auExport').onclick=exportAudit;$('fileUpload').onclick=uploadFiles;$('fileList').onclick=fileClick;$('note').oninput=()=>{if(isAdmin){noteDirty=true;$('noteMsg').textContent='Not saved yet.';}};
+ selectTab(0);
+ $('report').addEventListener('click',e=>editCell(e.target.closest('td.edit')));
+ $('report').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('td.edit')){e.preventDefault();editCell(e.target);}});
+ $('report').onclick=e=>{const b=e.target.closest('button[data-act]');if(b)(b.dataset.act==='edit'?editRecord:deleteRecord)(b.dataset.id);};
+ render();
+ try{localStorage.removeItem(URL_KEY);}catch(_){}
+ setInterval(sync,15000);
+}
+async function saveRecord(e){
+ e.preventDefault();
+ if(!editingId&&!pendingId)pendingId='FX-'+Date.now()+'-'+Math.random().toString(36).slice(2,7);
+ const rec={id:editingId||pendingId,year:Number($('year').value),month:$('month').value,party:$('party').value,set:Number($('set').value)||1,particulars:$('particulars').value.trim().toUpperCase(),usd:Number($('usd').value)||0,aed:Number($('aed').value)||0,inr:Number($('inr').value)||0};
+ if(!rec.year||!rec.month||!rec.particulars){alert('Please complete Year, Month and Particulars.');return;}
+ $('saveBtn').textContent='Saving…';
+ if(await write('save',{record:rec,isNew:!editingId,baseVersion}))clearForm();
+ else $('saveBtn').textContent=editingId?'Update transaction':'Save transaction';
+}
+function clearForm(){editingId=null;pendingId=null;baseVersion=null;$('recordId').value='';$('formTitle').textContent='Add Transaction';$('entryForm').reset();$('year').value=new Date().getFullYear();$('month').value='APR';$('saveBtn').textContent='Save transaction';}
+function editRecord(id){if(!isAdmin)return;const r=records.find(x=>x.id===id);if(!r)return;editingId=id;baseVersion=r.version;$('year').value=r.year;$('month').value=r.month;$('party').value=r.party||'NIM';$('set').value=r.set||1;$('particulars').value=r.particulars;$('usd').value=r.usd;$('aed').value=r.aed;$('inr').value=r.inr;$('formTitle').textContent='Edit Transaction';$('saveBtn').textContent='Update transaction';$('entryForm').closest('section').scrollIntoView({behavior:'smooth',block:'start'});$('usd').focus({preventScroll:true});}
+function deleteRecord(id){
+ const r=records.find(x=>x.id===id);
+ if(!r||!confirm(`Delete ${r.particulars}, ${r.party||'NIM'}, ${r.month} ${r.year}?`))return;
+ write('delete',{id,baseVersion:r.version}).then(ok=>{if(ok&&editingId===id)clearForm();});
+}
+// To add parties to a group, list them here and in PARTY_LIST / STATEMENTS in Code.gs
+const GROUPS=[{name:'NIM GROUP + TURKEY B2B',parties:['NIM','TURKEY B2B']},{name:'Coo Group + DMC online',parties:['COO GROUP','DMC ONLINE']},{name:'DUBAI GRP',parties:['DUBAI GRP']},
+ {name:'Sri Lanka',parties:['SRI LANKA']},{name:'Nepal',parties:['NEPAL']},{name:'Bangla',parties:['BANGLA']},{name:'Pune Group',parties:['PUNE GROUP']}];
+const CUR=['usd','aed','inr'];
+const TAB_KEYS=[...GROUPS.map((x,i)=>'g'+i),'ledger','cb','calc'];
+let myTabs=[];
+const may=i=>i===GROUPS.length+4||isAdmin||myTabs.includes(TAB_KEYS[i]);
+function syncTabs(){
+ const current=sumOn?GROUPS.length+4:auditOn?GROUPS.length+3:calcOn?GROUPS.length+2:cbOn?GROUPS.length+1:ledgerOn?GROUPS.length:tab,first=TAB_KEYS.findIndex((k,i)=>may(i));
+ if(!may(current))selectTab(first<0?0:first);else drawSide();
+}
+const AED_PER_USD=3.67, toAed=usd=>Math.round(usd*AED_PER_USD*100)/100;
+let tab=0, PARTIES=[], HEADS=[], ledgerOn=false, cbOn=false, calcOn=false, auditOn=false, sumOn=false, cash=[], auditRows=[];
+const real=()=>GROUPS[tab].parties;
+const grp=()=>records.filter(r=>real().includes(r.party||'NIM'));
+function drawSide(){
+ $('side').innerHTML=[...GROUPS.map(x=>x.name),'FOREX LEDGER','CB','CALCULATOR','AUDIT','SUMMARY'].map((name,n)=>may(n)?`<button type="button" data-tab="${n}"${n===(sumOn?GROUPS.length+4:auditOn?GROUPS.length+3:calcOn?GROUPS.length+2:cbOn?GROUPS.length+1:ledgerOn?GROUPS.length:tab)?' aria-current="page"':''}>${esc(name)}</button>`:'').join('');
+}
+function selectTab(i){
+ if(i>=GROUPS.length){ledgerOn=i===GROUPS.length;cbOn=i===GROUPS.length+1;calcOn=i===GROUPS.length+2;auditOn=i===GROUPS.length+3;sumOn=i===GROUPS.length+4;if(auditOn)loadAudit();drawSide();clearForm();render();return;}
+ tab=i;PARTIES=real().length>1?[...real(),null]:[...real()];
+ HEADS=['YEAR','MONTH','PARTICULARS',...PARTIES.flatMap(p=>CUR.map(c=>(p||'TOTAL')+' '+c.toUpperCase())),'USD ROE','AED ROE'];
+ ledgerOn=cbOn=calcOn=auditOn=sumOn=false;drawSide();
+ $('party').innerHTML=real().map(p=>`<option>${esc(p)}</option>`).join('');
+ $('filterYear').value='';$('filterMonth').value='';clearForm();render();
+}
+function total(rows,party,part){
+ const t={usd:0,aed:0,inr:0};
+ rows.forEach(r=>{if((party&&(r.party||'NIM')!==party)||(part&&r.particulars!==part))return;CUR.forEach(c=>t[c]+=Number(r[c])||0);});
+ return t;
+}
+function pnl(rows,party){
+ const a=total(rows,party,'CONFIRMATION'),b=total(rows,party,'PAYMENT'),j=total(rows,party,'ADJUSTMENT');
+ return Object.fromEntries(CUR.map(c=>[c,a[c]-b[c]+j[c]]));
+}
+function extra(rows,party){
+ const o=total(rows,party,'OPENING BALANCE'),p={usd:0,aed:0,inr:0};
+ for(const items of groupBy(rows).values()){const x=pnl(items,party);CUR.forEach(c=>p[c]+=x[c]);}
+ return Object.fromEntries(CUR.map(c=>[c,o[c]+p[c]]));
+}
+function groupBy(rows){
+ const m=new Map();
+ [...rows].sort((a,b)=>a.year-b.year||MONTHS.indexOf(a.month)-MONTHS.indexOf(b.month)||(a.set||1)-(b.set||1))
+ .forEach(r=>{if(r.particulars==='OPENING BALANCE')return;const k=r.year+'|'+r.month+'|'+(r.set||1);if(!m.has(k))m.set(k,[]);m.get(k).push(r);});
+ return m;
+}
+function reportRows(){
+ const y=$('filterYear').value,m=$('filterMonth').value,out=[];
+ const line=(cls,year,month,label,get,recs=[])=>{
+  const v=PARTIES.map(get),t=v[v.length-1];
+  out.push({cls,recs,cells:[year,month,label,...v.flatMap(x=>CUR.map(c=>Math.round(x[c]*100)/100)),rate(t.inr,Math.round(t.usd*100)/100),rate(t.inr,Math.round(t.aed*100)/100)]});
+ };
+ if(!y&&!m)line('open','','','OPENING',p=>total(grp(),p,'OPENING BALANCE'),grp().filter(r=>r.particulars==='OPENING BALANCE'));
+ for(const [key,items] of groupBy(grp().filter(r=>(!y||String(r.year)===y)&&(!m||r.month===m)))){
+  const [yr,mo]=key.split('|');
+  ['CONFIRMATION','PAYMENT'].forEach(k=>line('in',yr,mo,k,p=>total(items,p,k),items.filter(r=>r.particulars===k)));
+  if(items.some(r=>r.particulars==='ADJUSTMENT'))line('in',yr,mo,'ADJUSTMENT',p=>total(items,p,'ADJUSTMENT'),items.filter(r=>r.particulars==='ADJUSTMENT'));
+  line('pl',yr,mo,'FOREX P&L',p=>pnl(items,p));
+ }
+ return out;
+}
+const SEP='<td class="sep"></td>';
+function actions(recs){
+ return recs.map(r=>{const n=esc(r.party||'NIM'),id=esc(r.id);
+  return `<span class="act">${n} <button class="secondary mini" data-act="edit" data-id="${id}">Edit</button><button class="danger mini" data-act="delete" data-id="${id}">Delete</button></span>`;}).join('');
+}
+function due(v){
+ const n=Math.round(v*100);
+ return n>0?'<span class="due pay">We are Payable</span>':n<0?'<span class="due rec">We are Receivable</span>':'';
+}
+function renderReport(){
+ shown=reportRows();
+ const end=3+3*PARTIES.length,editEnd=3+3*real().length,isSep=i=>i>3&&i<end&&(i-3)%3===0;
+ const cell=(v,i,n)=>(isSep(i)?SEP:'')+(i<3?`<td class="l">${esc(v)}</td>`:`<td data-neg="${i<end&&v<0}"${i<editEnd&&shown[n].cls!=='pl'&&(isAdmin||(canAdd&&!shown[n].recs.some(r=>(r.party||'NIM')===real()[Math.floor((i-3)/3)])))?` class="edit" tabindex="0" data-row="${n}" data-col="${i}"`:''}>${i>=end?(v===null?'—':v.toFixed(i===end?3:2)):v?fmt(v):'-'}</td>`);
+ const foot=PARTIES.map(p=>{const x=extra(grp(),p);return CUR.map(c=>`<td>${fmt(x[c])}${due(x[c])}</td>`).join('');}).join(SEP);
+ const head=HEADS.map((h,i)=>(isSep(i)?'<th class="sep"></th>':'')+`<th>${i<3?h:i<end?h.slice(-3):h}</th>`).join('');
+ const x=extra(grp(),null),ru=rate(x.inr,x.usd),ra=rate(x.inr,x.aed),r2=(v,d)=>v===null?'—':v.toFixed(d);
+ const act=v=>isAdmin?v:'';
+ const bands=PARTIES.map((p,n)=>`<th colspan="${n===PARTIES.length-1?5:3}" class="g${n+1}">${esc(p||'TOTAL')}</th>`).join('<th class="sep"></th>');
+ $('report').innerHTML=`<thead><tr><th colspan="3"></th>${bands}${act('<th></th>')}</tr><tr>${head}${act('<th>ACTION</th>')}</tr></thead><tbody>${shown.map((r,n)=>`<tr class="${r.cls}">${r.cells.map((v,i)=>cell(v,i,n)).join('')}${act(`<td class="l">${actions(r.recs)}</td>`)}</tr>`).join('')}</tbody><tfoot><tr><td colspan="3">EXTRA PAID (all periods)</td>${foot}<td>${r2(ru,3)}</td><td>${r2(ra,2)}</td>${act('<td></td>')}</tr></tfoot>`;
+}
+let shown=[];
+function editCell(td){
+ if(!td||document.querySelector('#report input'))return;
+ if(writing){$('connDetail').textContent='Still saving the last change. Try again in a moment.';return;}
+ const row=shown[td.dataset.row],col=Number(td.dataset.col),party=real()[Math.floor((col-3)/3)],cur=CUR[(col-3)%3];
+ const found=row.recs.filter(r=>(r.party||'NIM')===party);
+ if(found.length&&!isAdmin){$('connDetail').textContent='Only the Admin can change existing entries.';return;}
+ if(found.length>1){alert('This cell adds up several entries. Use the Edit buttons in the Action column.');return;}
+ const rec=found[0],old=rec?Number(rec[cur])||0:0,html=td.innerHTML,input=document.createElement('input');
+ input.value=rec?old:'';input.inputMode='decimal';input.setAttribute('aria-label',party+' '+cur.toUpperCase());
+ td.textContent='';td.appendChild(input);input.focus();input.select();
+ let done=false;
+ const finish=async save=>{
+  if(done)return;done=true;
+  let t=input.value.replace(/[,\s]/g,'');
+  if(/^\(.*\)$/.test(t))t='-'+t.slice(1,-1);
+  const n=t===''||t==='-'?0:Number(t);
+  input.remove();td.innerHTML=html;
+  if(!save||n===old)return;
+  if(!Number.isFinite(n)){alert('Enter a number, for example -1234.50 or (1,234.50).');return;}
+  const [, , label]=row.cells, base=row.recs[0]||grp().find(r=>r.particulars===label);
+  if(!rec&&!base){alert('Add this entry using the form first.');return;}
+  const record=rec?{...rec,[cur]:n}:{id:'FX-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),year:base.year,month:base.month,set:base.set||1,particulars:label==='OPENING'?'OPENING BALANCE':label,party,usd:0,aed:0,inr:0,[cur]:n};
+  if(cur==='usd')record.aed=toAed(n);
+  td.textContent='Saving…';
+  if(!await write('save',{record,isNew:!rec,baseVersion:rec&&rec.version}))renderReport();
+  else $('connDetail').textContent='Saved to Google Sheets.';
+ };
+ input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();finish(true);}else if(e.key==='Escape')finish(false);};
+ input.onblur=()=>finish(true);
+}
+function render(){
+ $('who').textContent=me?me+' · '+({ADMIN:'Admin',EDITOR:'Data entry',VIEWER:'Viewer'}[role]||''):'';
+ $('usersBtn').classList.toggle('hidden',!isAdmin);$('entryForm').closest('section').classList.toggle('hidden',!canAdd);
+ const years=[...new Set(grp().map(r=>String(r.year)))].sort(),old=$('filterYear').value;
+ $('filterYear').innerHTML='<option value="">All years</option>'+years.map(y=>`<option value="${esc(y)}">${esc(y)}</option>`).join('');$('filterYear').value=years.includes(old)?old:'';
+ const x=extra(grp(),null);$('totalUsd').textContent=fmt(x.usd);$('totalAed').textContent=fmt(x.aed);$('totalInr').textContent=fmt(x.inr);
+ $('roeUsd').textContent=rate(x.inr,x.usd)?.toFixed(3)??'—';$('roeAed').textContent=rate(x.inr,x.aed)?.toFixed(2)??'—';
+ renderReport();
+ ['exportBtn','totalUsd','report'].forEach(id=>$(id).closest('section').classList.toggle('hidden',ledgerOn||cbOn||calcOn||auditOn||sumOn));
+ $('auditPanel').classList.toggle('hidden',!(auditOn&&isAdmin));
+ $('sumPanel').classList.toggle('hidden',!sumOn);if(sumOn)renderSummary();
+ $('calcPanel').classList.toggle('hidden',!calcOn);showNote();renderFiles();$('calcSave').classList.toggle('hidden',!canAdd);
+ $('cbPanel').classList.toggle('hidden',!cbOn);if(cbOn)renderCash();
+ if(ledgerOn||cbOn||calcOn||auditOn||sumOn)$('entryForm').closest('section').classList.add('hidden');
+ $('ledgerPanel').classList.toggle('hidden',!ledgerOn);
+ if(ledgerOn)renderLedger();
+ if(role&&!isAdmin&&!myTabs.length){['exportBtn','totalUsd','report','entryForm'].forEach(id=>$(id).closest('section').classList.add('hidden'));$('connDetail').textContent='No tabs assigned yet. Ask the Admin for access.';}
+}
+const ORDER=['OPENING BALANCE','CONFIRMATION','PAYMENT','ADJUSTMENT'];
+const side=v=>{const n=Math.round(v*100);return n>0?'Cr (Payable)':n<0?'Dr (Receivable)':'';};
+const money=v=>fmt(Math.abs(Math.round(v*100)/100));
+function ledgerData(){
+ const group=$('lgGroup').value,party=$('lgParty').value,cur=$('lgCur').value||'inr',from=$('lgFrom').value,to=$('lgTo').value;
+ const period=r=>r.year+'-'+String(MONTHS.indexOf(r.month)+1).padStart(2,'0');
+ const effect=(r,c)=>r.particulars==='PAYMENT'?-r[c]:Number(r[c]);
+ const all=[];
+ GROUPS.forEach((g,n)=>{if(group!==''&&Number(group)!==n)return;
+  records.forEach(r=>{const p=r.party||'NIM';if(g.parties.includes(p)&&(!party||p===party)&&ORDER.includes(r.particulars))all.push({...r,party:p,group:g.name});});});
+ const open=r=>r.particulars==='OPENING BALANCE'?0:1;
+ all.sort((a,b)=>open(a)-open(b)||period(a).localeCompare(period(b))||(a.set||1)-(b.set||1)||a.group.localeCompare(b.group)||a.party.localeCompare(b.party)||ORDER.indexOf(a.particulars)-ORDER.indexOf(b.particulars));
+ let balance=0,debit=0,credit=0,forward=0;const rows=[],sums=new Map();
+ all.forEach(r=>{
+  if(to&&period(r)>to)return;
+  const key=r.group+'|'+r.party,t=sums.get(key)||{group:r.group,party:r.party,usd:0,aed:0,inr:0};
+  CUR.forEach(c=>t[c]+=effect(r,c));sums.set(key,t);
+  const v=effect(r,cur);
+  if(from&&period(r)<from){forward+=v;balance+=v;return;}
+  if(!v)return;
+  balance+=v;if(v<0)debit-=v;else credit+=v;
+  rows.push([r.particulars==='OPENING BALANCE'?'Opening':r.month+' '+r.year,r.group,r.party,r.particulars,v<0?money(v):'',v>0?money(v):'',money(balance),side(balance)]);
+ });
+ if(from)rows.unshift([from,'','','BALANCE BROUGHT FORWARD','','',money(forward),side(forward)]);
+ rows.push(['','','','CLOSING / TOTAL',money(debit),money(credit),money(balance),side(balance)]);
+ return {rows,sums:[...sums.values()],cur};
+}
+const LG_HEAD=['PERIOD','GROUP','PARTY','PARTICULARS','DEBIT','CREDIT','BALANCE','DR / CR'];
+function renderLedger(){
+ const d=ledgerData(),tr=(cells,tag='td')=>`<tr>${cells.map(c=>`<${tag}>${esc(c)}</${tag}>`).join('')}</tr>`;
+ $('lgSummary').innerHTML=tr(['GROUP','PARTY','CLOSING BALANCE','USD','AED','INR'],'th')+d.sums.map(t=>tr([t.group,t.party,$('lgTo').value?'Up to '+$('lgTo').value:'To date',...CUR.map(c=>(money(t[c])+' '+side(t[c])).trim())])).join('');
+ $('lgTable').innerHTML=tr(LG_HEAD.map((h,i)=>i>3&&i<7?h+' '+d.cur.toUpperCase():h),'th')+d.rows.map(r=>tr(r)).join('');
+}
+function ledgerParties(){
+ const g=$('lgGroup').value,list=g===''?GROUPS.flatMap(x=>x.parties):GROUPS[g].parties;
+ $('lgParty').innerHTML='<option value="">All parties</option>'+list.map(p=>`<option>${esc(p)}</option>`).join('');
+}
+function exportLedger(){
+ const d=ledgerData(),csv=[LG_HEAD.map((h,i)=>i>3&&i<7?h+' '+d.cur.toUpperCase():h),...d.rows].map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n');
+ const url=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'})),a=document.createElement('a');a.href=url;a.download='Forex_Ledger_'+d.cur.toUpperCase()+'.csv';a.click();URL.revokeObjectURL(url);
+}
+const TYPES=['Sale','Sale return','Purchase','Profit','Expense','Interbranch adj','Converted','MCash','Opening balance'];
+const SIDES=[['R','Dr — Receipts'],['P','Cr — Payments']];
+const CB_COLS=[['date','Date','date'],['particulars','Particulars','text'],['qc','QC','text'],['roe','ROE','number'],['amount','Amount','number'],['type','Type','']];
+const num=v=>Number(String(v).replace(/,/g,''));
+function draftRow(side){
+ const tr=document.createElement('tr');tr.dataset.side=side;
+ tr.innerHTML=CB_COLS.map(([k,l,t])=>`<td>${k==='type'?`<select data-k="type" aria-label="${l}"><option value="">Select…</option>${TYPES.map(x=>`<option>${x}</option>`).join('')}</select>`:`<input data-k="${k}" type="${t}" step="any" aria-label="${l}">`}</td>`).join('')+'<td></td>';
+ return tr;
+}
+function addRows(n){SIDES.forEach(([k])=>{for(let i=0;i<n;i++)$('cb'+k).appendChild(draftRow(k));});}
+function cbReset(){
+ $('cbGrid').innerHTML=SIDES.map(([k,title])=>`<div><h2 class="cbh">${title}</h2><div class="tablewrap"><table class="cbt"><thead><tr>${CB_COLS.map(c=>`<th>${c[1]}</th>`).join('')}<th></th></tr></thead><tbody id="cbSaved${k}"></tbody><tbody id="cb${k}"></tbody><tfoot id="cbFoot${k}"></tfoot></table></div></div>`).join('');
+ addRows(5);
+}
+function renderCash(){
+ const month=$('cbMonth').value,signed=e=>e.side==='R'?e.amount:-e.amount;
+ const shownRows=cash.filter(e=>!month||e.date.startsWith(month)).sort((a,b)=>a.date.localeCompare(b.date));
+ const forward=month?cash.filter(e=>e.date.slice(0,7)<month).reduce((t,e)=>t+signed(e),0):0;
+ const closing=Math.round((forward+shownRows.reduce((t,e)=>t+signed(e),0))*100)/100;
+ const line=(label,v,cls='')=>`<tr class="${cls}"><td colspan="4">${label}</td><td class="r">${v}</td><td colspan="2"></td></tr>`;
+ SIDES.forEach(([k])=>{
+  const rows=shownRows.filter(e=>e.side===k),sign=k==='R'?1:-1;
+  const bf=forward*sign>0?Math.abs(forward):0,cd=closing*sign<0?Math.abs(closing):0,sum=rows.reduce((t,e)=>t+e.amount,0)+bf;
+  $('cbSaved'+k).innerHTML=(bf?line('To/By Balance b/d',fmt(bf)):'')+rows.map(e=>`<tr><td>${esc(e.date.split('-').reverse().join('-'))}</td><td>${esc(e.particulars)}</td><td>${esc(e.qc)}</td><td>${esc(e.roe||'')}</td><td class="r">${fmt(e.amount)}</td><td>${esc(e.type)}</td><td>${isAdmin?`<button type="button" class="secondary mini" data-cb="edit" data-id="${esc(e.id)}">Edit</button> <button type="button" class="danger mini" data-cb="del" data-id="${esc(e.id)}">Delete</button>`:''}</td></tr>`).join('');
+  $('cbFoot'+k).innerHTML=(cd?line('Balance c/d',fmt(cd)):'')+line('TOTAL',fmt(sum+cd),'tot');
+  $('cb'+k).classList.toggle('hidden',!canAdd);
+ });
+ $('cbButtons').classList.toggle('hidden',!canAdd);
+ // Income & Expenditure account: Expense on Dr side, Profit (income) on Cr side
+ const post=(type,normal)=>shownRows.filter(e=>e.type===type).map(e=>({label:e.date.split('-').reverse().join('-')+' · '+e.particulars,v:e.side===normal?e.amount:-e.amount}));
+ const exp=post('Expense','P'),inc=post('Profit','R');
+ if(!exp.length&&!inc.length){$('cbIE').innerHTML='';return;}
+ const te=exp.reduce((t,x)=>t+x.v,0),ti=inc.reduce((t,x)=>t+x.v,0),net=Math.round((ti-te)*100)/100;
+ if(net>0)exp.push({label:'To Surplus (excess of income)',v:net});
+ if(net<0)inc.push({label:'By Deficit (excess of expenditure)',v:-net});
+ const table=(title,list)=>`<div class="tablewrap"><table class="cbt"><thead><tr><th>${title}</th><th>Amount</th></tr></thead><tbody>${list.map(x=>`<tr><td>${esc(x.label)}</td><td class="r">${fmt(x.v)}</td></tr>`).join('')}</tbody><tfoot><tr class="tot"><td>TOTAL</td><td class="r">${fmt(Math.max(te,ti))}</td></tr></tfoot></table></div>`;
+ $('cbIE').innerHTML=`<h2 style="margin:22px 0 10px">Income &amp; Expenditure Account</h2><div class="cbgrid">${table('Dr — Expenditure',exp)}${table('Cr — Income',inc)}</div>`;
+}
+async function saveCash(){
+ const filled=[...document.querySelectorAll('#cbR tr,#cbP tr')].map(tr=>{const v={};tr.querySelectorAll('[data-k]').forEach(x=>v[x.dataset.k]=x.value.trim());return {tr,v};}).filter(x=>Object.values(x.v).some(Boolean));
+ if(!filled.length){alert('Fill at least one row.');return;}
+ if(filled.some(({v})=>!v.date||!v.particulars||!v.type||!(num(v.amount)>0))){alert('Each filled row needs Date, Particulars, a positive Amount and Type.');return;}
+ $('cbSave').disabled=true;
+ for(const {tr,v} of filled){
+  const isNew=!tr.dataset.edit;
+  if(!tr.dataset.id)tr.dataset.id=tr.dataset.edit||'CB-'+Date.now()+'-'+Math.random().toString(36).slice(2,7);
+  const entry={...v,id:tr.dataset.id,side:tr.dataset.side,roe:num(v.roe)||0,amount:num(v.amount)};
+  if(!await write('cbSave',{entry,isNew,baseVersion:tr.dataset.version}))break;
+  tr.replaceWith(draftRow(tr.dataset.side));
+ }
+ $('cbSave').disabled=false;renderCash();
+}
+function cashClick(e){
+ const b=e.target.closest('[data-cb]');if(!b||!isAdmin)return;
+ const x=cash.find(c=>c.id===b.dataset.id);if(!x)return;
+ if(b.dataset.cb==='del'){if(confirm('Delete '+x.particulars+' ('+fmt(x.amount)+')?'))write('cbDelete',{id:x.id,baseVersion:x.version});return;}
+ const tr=draftRow(x.side);Object.assign(tr.dataset,{edit:x.id,version:x.version});
+ tr.querySelectorAll('[data-k]').forEach(i=>i.value=x[i.dataset.k]||'');
+ $('cb'+x.side).prepend(tr);tr.querySelector('input').focus();
+}
+function cashKeys(e){
+ const k=e.target.dataset.k,tr=e.target.closest('tr');
+ if(e.type==='input'&&(k==='qc'||k==='roe')){const q=num(tr.querySelector('[data-k=qc]').value),r=num(tr.querySelector('[data-k=roe]').value);if(q&&r)tr.querySelector('[data-k=amount]').value=(q*r).toFixed(2);}
+ if(e.type==='keydown'&&e.key==='Enter'&&k){e.preventDefault();if(!tr.nextElementSibling)addRows(1);tr.nextElementSibling.querySelector(`[data-k=${k}]`).focus();}
+}
+let calcId=null;
+async function saveCalc(){
+ const calc={usd:Number($('cUsd').value),toInr:Number($('cInr').value),toAed:Number($('cAed').value)};
+ if(!(calc.usd>0&&calc.toInr>0&&calc.toAed>0)){alert('Fill all three orange boxes first.');return;}
+ calc.id=calcId=calcId||'CL-'+Date.now()+'-'+Math.random().toString(36).slice(2,7);
+ $('calcSave').disabled=true;$('calcMsg').textContent='Saving…';
+ const ok=await write('calcSave',{calc});
+ $('calcSave').disabled=false;$('calcMsg').textContent=ok?'Saved to the Calculator tab in Google Sheets.':'Not saved.';
+}
+let note='', noteDirty=false;
+function showNote(){
+ if(!noteDirty)$('note').value=note;
+ $('note').readOnly=!isAdmin;$('noteSave').classList.toggle('hidden',!isAdmin);
+}
+async function saveNote(){
+ if(!isAdmin)return;
+ const text=$('note').value;$('noteSave').disabled=true;$('noteMsg').textContent='Saving…';
+ const ok=await write('noteSave',{note:text});
+ if(ok&&$('note').value===text){noteDirty=false;showNote();}
+ $('noteSave').disabled=false;$('noteMsg').textContent=ok?'Note saved.':'Not saved.';
+}
+let files=[], received=null;
+function renderFiles(){
+ $('fileBar').classList.toggle('hidden',!canAdd);
+ $('fileList').innerHTML=files.length?'<tr><th>FILE</th><th>SIZE</th><th>UPLOADED BY</th><th>DATE</th><th>ACTION</th></tr>'+files.map(f=>`<tr><td>${esc(f.name)}</td><td>${(f.size/1024).toFixed(0)} KB</td><td>${esc(f.user)}</td><td>${esc(f.date)}</td><td><button type="button" class="secondary mini" data-file="get" data-id="${esc(f.id)}">Download</button>${isAdmin?` <button type="button" class="danger mini" data-file="del" data-id="${esc(f.id)}">Delete</button>`:''}</td></tr>`).join(''):'<tr><td class="empty">No attachments yet.</td></tr>';
+}
+const readFile=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=()=>no(r.error);r.readAsDataURL(f);});
+async function uploadFiles(){
+ const list=[...$('fileInput').files];
+ if(!list.length){alert('Choose a file first.');return;}
+ const big=list.find(f=>f.size>5*1024*1024||!f.size);
+ if(big){alert(big.name+' is empty or larger than 5 MB.');return;}
+ $('fileUpload').disabled=true;let done=0;
+ try{for(const f of list){$('fileMsg').textContent='Uploading '+f.name+'…';
+  if(!await write('fileUpload',{file:{name:f.name,type:f.type,data:await readFile(f)}}))break;done++;}}
+ catch(err){alert('Could not read the file: '+err.message);}
+ $('fileUpload').disabled=false;$('fileInput').value='';$('fileMsg').textContent=done+' of '+list.length+' file(s) uploaded.';
+}
+async function fileClick(e){
+ const b=e.target.closest('[data-file]');if(!b)return;
+ const f=files.find(x=>x.id===b.dataset.id);if(!f)return;
+ if(b.dataset.file==='del'){if(confirm('Delete '+f.name+'?'))write('fileDelete',{id:f.id});return;}
+ b.disabled=true;$('fileMsg').textContent='Downloading '+f.name+'…';
+ try{
+  received=null;await api('fileGet',{id:f.id});
+  const bytes=Uint8Array.from(atob(received.data),c=>c.charCodeAt(0));
+  const url=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'})),a=document.createElement('a');
+  a.href=url;a.download=received.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  received=null;$('fileMsg').textContent='Download ready.';
+ }catch(err){$('fileMsg').textContent='Download failed: '+err.message;}
+ b.disabled=false;
+}
+const AU_HEAD=['TIME','USER','ACTION','AREA','BEFORE','AFTER'];
+const auditShown=()=>{const q=$('auSearch').value.toLowerCase();return auditRows.filter(r=>!q||r.join(' ').toLowerCase().includes(q));};
+function renderAudit(){
+ const rows=auditShown();
+ $('auTable').innerHTML='<tr>'+AU_HEAD.map(h=>`<th style="text-align:left">${h}</th>`).join('')+'</tr>'+(rows.map(r=>'<tr>'+r.map(v=>`<td style="text-align:left;white-space:normal">${esc(v)}</td>`).join('')+'</tr>').join('')||'<tr><td colspan="6" class="empty">No records.</td></tr>');
+}
+async function loadAudit(){if(!isAdmin||!apiUrl)return;try{await api('audit');}catch(err){alert(err.message);}}
+function exportAudit(){
+ const csv=[AU_HEAD,...auditShown()].map(r=>r.map(v=>'"'+String(v).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')+'"').join(',')).join('\r\n');
+ const url=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'})),a=document.createElement('a');a.href=url;a.download='Forex_Audit_Log.csv';a.click();URL.revokeObjectURL(url);
+}
+function renderSummary(){
+ const totals=Object.fromEntries(CUR.map(c=>[c,{pay:0,rec:0}]));
+ const cent=v=>Math.round(v*100)/100;
+ const tag=v=>v>0?'<span class="tag pay">Payable</span>':v<0?'<span class="tag rec">Receivable</span>':'<span class="tag">Nil</span>';
+ const cells=x=>['usd','aed','inr'].map(c=>{const v=cent(x[c]);return `<td>${fmt(Math.abs(v))} ${tag(v)}</td>`;}).join('');
+ let body='';
+ GROUPS.forEach((g,n)=>{
+  if(!may(n))return;
+  const rows=records.filter(r=>g.parties.includes(r.party||'NIM'));
+  const head=`<button type="button" class="link" data-open="${n}">${esc(g.name)}</button>`;
+  if(!rows.length){body+=`<tr class="grp"><td>${head}</td><td colspan="3">No entries yet</td></tr>`;return;}
+  const parts=g.parties.map(p=>({p,x:extra(rows,p)}));
+  parts.forEach(({x})=>CUR.forEach(c=>{const v=cent(x[c]);if(v>0)totals[c].pay+=v;else totals[c].rec-=v;}));
+  body+=`<tr class="grp"><td>${head}</td>${cells(extra(rows,null))}</tr>`;
+  if(g.parties.length>1)body+=parts.map(({p,x})=>`<tr><td class="sub2">↳ ${esc(p)}</td>${cells(x)}</tr>`).join('');
+ });
+ $('sumTable').innerHTML='<thead><tr><th>GROUP / PARTY</th><th>USD</th><th>AED</th><th>INR</th></tr></thead><tbody>'+(body||'<tr><td colspan="4" class="empty">No tabs assigned yet.</td></tr>')+'</tbody>';
+ $('sumCards').innerHTML=['inr','usd','aed'].map(c=>{
+  const {pay,rec}=totals[c],net=cent(pay-rec),max=Math.max(pay,rec)||1;
+  const bar=(label,v,cls)=>`<div class="line"><span>${label}</span><b>${fmt(v)}</b></div><div class="bar"><i class="${cls}" style="width:${v/max*100}%"></i></div>`;
+  return `<div class="sumcard"><h2>${c.toUpperCase()}</h2>${bar('Total Creditors (Payable)',pay,'pay')}${bar('Total Debtors (Receivable)',rec,'rec')}<div class="line net"><span>Net</span><b>${fmt(Math.abs(net))} ${tag(net)}</b></div></div>`;
+ }).join('');
+}
+function calculate(){
+ const usd=Number($('cUsd').value),toInr=Number($('cInr').value),toAedRate=Number($('cAed').value);
+ const ids=['oInr','oReach','oDemand','oShortAed','oShortUsd','oFinal'];
+ if(!(usd>0&&toInr>0&&toAedRate>0)){ids.forEach(id=>$(id).textContent='—');$('oSummary').innerHTML='';return;}
+ const inr=usd*toInr,reach=inr/toAedRate,demand=usd*AED_PER_USD,shortAed=demand-reach,shortUsd=shortAed/AED_PER_USD,final=usd+shortUsd;
+ const f=(v,d=0)=>(Math.abs(v)<0.005?0:v).toFixed(d);
+ [f(inr,Number.isInteger(Math.round(inr*100)/100)?0:2),f(reach),f(demand),f(shortAed),f(shortUsd,2),f(final,2)].forEach((v,i)=>$(ids[i]).textContent=v);
+ const label=shortAed>0?'LOSS IN PROFIT':'GAIN IN PROFIT';
+ $('oSummary').innerHTML=[['AED',f(demand),'TO TAKE'],['AED',f(reach),'RECEIVED'],['AED',f(-shortAed),label],['USD',f(-shortUsd),label],['USD',f(final,2),'TO TAKE FROM CLIENT']].map(r=>`<tr><td>${r[0]}</td><td class="r">${r[1]}</td><td><b>${r[2]}</b></td></tr>`).join('');
+}
+function exportCsv(){
+ const data=[HEADS,...reportRows().map(r=>r.cells),['','','EXTRA PAID',...PARTIES.flatMap(p=>{const x=extra(grp(),p);return CUR.map(c=>x[c].toFixed(2));}),...['usd','aed'].map(c=>{const x=extra(grp(),null);return rate(x.inr,x[c])?.toFixed(c==='usd'?3:2)??'';})]];
+ const csv=data.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
+ const url=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'})),a=document.createElement('a');a.href=url;a.download='Forex_PnL_'+GROUPS[tab].name.replace(/\W+/g,'_')+'.csv';a.click();URL.revokeObjectURL(url);
+}
+init();
+</script>
+</body></html>
