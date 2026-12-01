@@ -168,7 +168,7 @@ input,select,textarea{transition:border-color .2s,box-shadow .2s}input:focus,sel
    <div class="formgrid">
     <div class="field"><label for="year">YEAR *</label><input id="year" type="number" min="2000" max="2100" value="2025" required></div>
     <div class="field"><label for="month">MONTH *</label><select id="month" required></select></div>
-    <div class="field"><label for="party">PARTY *</label><select id="party"><option>NIM</option><option>TURKEY B2B</option></select></div>
+    <div class="field"><label for="party">PARTY *</label><select id="party"></select><div class="actions"><button type="button" class="secondary mini" id="newParty">+ New party</button><button type="button" class="danger mini" id="delParty">Remove</button></div></div>
     <div class="field"><label for="set">MONTH BLOCK</label><input id="set" type="number" min="1" value="1"></div>
     <div class="field"><label for="particulars">PARTICULARS *</label><input id="particulars" list="particularOptions" placeholder="e.g. CONFIRMATION" required><datalist id="particularOptions"><option>CONFIRMATION</option><option>PAYMENT</option><option>BANK CHARGES</option><option>ADJUSTMENT</option><option>OPENING BALANCE</option><option>CLOSING BALANCE</option></datalist></div>
     <div class="field"><label for="usd">USD</label><input id="usd" type="number" step="0.01" placeholder="0.00"></div>
@@ -250,6 +250,7 @@ async function api(action,data={},url=apiUrl){
   if(out.role){role=out.role;me=out.user;isAdmin=role==='ADMIN';canAdd=isAdmin||role==='EDITOR';}
   if(out.users)userList=out.users;
   if(out.tabs)myTabs=out.tabs;
+  if(out.parties)applyParties(out.parties);
   if(out.files){files=out.files;renderFiles();}
   if(out.file)received=out.file;
   if(out.audit){auditRows=out.audit;renderAudit();}
@@ -335,7 +336,7 @@ function init(){
  cbReset();$('cbMonth').onchange=renderCash;$('cbSave').onclick=saveCash;$('cbMore').onclick=()=>addRows(5);$('cbClear').onclick=()=>{cbReset();renderCash();};
  $('cbGrid').onclick=cashClick;$('cbGrid').oninput=cashKeys;$('cbGrid').onkeydown=cashKeys;
  ['cUsd','cInr','cAed'].forEach(id=>$(id).oninput=()=>{calcId=null;$('calcMsg').textContent='';calculate();});calculate();$('calcSave').onclick=saveCalc;
- $('noteSave').onclick=saveNote;$('sumTable').onclick=e=>{const b=e.target.closest('[data-open]');if(b)selectTab(Number(b.dataset.open));};$('auSearch').oninput=renderAudit;$('auRefresh').onclick=loadAudit;$('auExport').onclick=exportAudit;$('fileUpload').onclick=uploadFiles;$('fileList').onclick=fileClick;$('note').oninput=()=>{if(isAdmin){noteDirty=true;$('noteMsg').textContent='Not saved yet.';}};
+ $('noteSave').onclick=saveNote;$('newParty').onclick=addParty;$('delParty').onclick=removeParty;$('sumTable').onclick=e=>{const b=e.target.closest('[data-open]');if(b)selectTab(Number(b.dataset.open));};$('auSearch').oninput=renderAudit;$('auRefresh').onclick=loadAudit;$('auExport').onclick=exportAudit;$('fileUpload').onclick=uploadFiles;$('fileList').onclick=fileClick;$('note').oninput=()=>{if(isAdmin){noteDirty=true;$('noteMsg').textContent='Not saved yet.';}};
  selectTab(0);
  $('report').addEventListener('click',e=>editCell(e.target.closest('td.edit')));
  $('report').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('td.edit')){e.preventDefault();editCell(e.target);}});
@@ -375,15 +376,37 @@ const AED_PER_USD=3.67, toAed=usd=>Math.round(usd*AED_PER_USD*100)/100;
 let tab=0, PARTIES=[], HEADS=[], ledgerOn=false, cbOn=false, calcOn=false, auditOn=false, sumOn=false, cash=[], auditRows=[];
 const real=()=>GROUPS[tab].parties;
 const grp=()=>records.filter(r=>real().includes(r.party||'NIM'));
+function setColumns(){
+ PARTIES=real().length>1?[...real(),null]:[...real()];
+ HEADS=['YEAR','MONTH','PARTICULARS',...PARTIES.flatMap(p=>CUR.map(c=>(p||'TOTAL')+' '+c.toUpperCase())),'USD ROE','AED ROE'];
+ const old=$('party').value;
+ $('party').innerHTML=real().map(p=>`<option>${esc(p)}</option>`).join('');
+ if(real().includes(old))$('party').value=old;
+}
+const BASE=GROUPS.map(x=>[...x.parties]);
+let extraParties={};
+function applyParties(map){
+ if(JSON.stringify(map)===JSON.stringify(extraParties))return;
+ extraParties=map;GROUPS.forEach((x,i)=>x.parties=[...BASE[i],...(map['g'+i]||[])]);
+ setColumns();ledgerParties();snapshot='';
+}
+async function addParty(){
+ const name=(prompt('New party name for '+GROUPS[tab].name+':')||'').trim().toUpperCase().replace(/\s+/g,' ');
+ if(!name)return;
+ if(await write('partyAdd',{group:tab,name})){$('party').value=name;$('particulars').value='OPENING BALANCE';$('usd').focus();}
+}
+async function removeParty(){
+ const name=$('party').value;
+ if(BASE[tab].includes(name)){alert('Built-in parties cannot be removed.');return;}
+ if(confirm('Remove party '+name+'? Only possible if it has no entries.'))await write('partyRemove',{group:tab,name});
+}
 function drawSide(){
  $('side').innerHTML=[...GROUPS.map(x=>x.name),'FOREX LEDGER','CB','CALCULATOR','AUDIT','SUMMARY'].map((name,n)=>may(n)?`<button type="button" data-tab="${n}"${n===(sumOn?GROUPS.length+4:auditOn?GROUPS.length+3:calcOn?GROUPS.length+2:cbOn?GROUPS.length+1:ledgerOn?GROUPS.length:tab)?' aria-current="page"':''}>${esc(name)}</button>`:'').join('');
 }
 function selectTab(i){
  if(i>=GROUPS.length){ledgerOn=i===GROUPS.length;cbOn=i===GROUPS.length+1;calcOn=i===GROUPS.length+2;auditOn=i===GROUPS.length+3;sumOn=i===GROUPS.length+4;if(auditOn)loadAudit();drawSide();clearForm();render();return;}
- tab=i;PARTIES=real().length>1?[...real(),null]:[...real()];
- HEADS=['YEAR','MONTH','PARTICULARS',...PARTIES.flatMap(p=>CUR.map(c=>(p||'TOTAL')+' '+c.toUpperCase())),'USD ROE','AED ROE'];
+ tab=i;setColumns();
  ledgerOn=cbOn=calcOn=auditOn=sumOn=false;drawSide();
- $('party').innerHTML=real().map(p=>`<option>${esc(p)}</option>`).join('');
  $('filterYear').value='';$('filterMonth').value='';clearForm();render();
 }
 function total(rows,party,part){
@@ -438,7 +461,7 @@ function renderReport(){
  const head=HEADS.map((h,i)=>(isSep(i)?'<th class="sep"></th>':'')+`<th>${i<3?h:i<end?h.slice(-3):h}</th>`).join('');
  const x=extra(grp(),null),ru=rate(x.inr,x.usd),ra=rate(x.inr,x.aed),r2=(v,d)=>v===null?'—':v.toFixed(d);
  const act=v=>isAdmin?v:'';
- const bands=PARTIES.map((p,n)=>`<th colspan="${n===PARTIES.length-1?5:3}" class="g${n+1}">${esc(p||'TOTAL')}</th>`).join('<th class="sep"></th>');
+ const bands=PARTIES.map((p,n)=>`<th colspan="${n===PARTIES.length-1?5:3}" class="g${p?n%2+1:3}">${esc(p||'TOTAL')}</th>`).join('<th class="sep"></th>');
  $('report').innerHTML=`<thead><tr><th colspan="3"></th>${bands}${act('<th></th>')}</tr><tr>${head}${act('<th>ACTION</th>')}</tr></thead><tbody>${shown.map((r,n)=>`<tr class="${r.cls}">${r.cells.map((v,i)=>cell(v,i,n)).join('')}${act(`<td class="l">${actions(r.recs)}</td>`)}</tr>`).join('')}</tbody><tfoot><tr><td colspan="3">EXTRA PAID (all periods)</td>${foot}<td>${r2(ru,3)}</td><td>${r2(ra,2)}</td>${act('<td></td>')}</tr></tfoot>`;
 }
 let shown=[];
@@ -474,7 +497,7 @@ function editCell(td){
 }
 function render(){
  $('who').textContent=me?me+' · '+({ADMIN:'Admin',EDITOR:'Data entry',VIEWER:'Viewer'}[role]||''):'';
- $('usersBtn').classList.toggle('hidden',!isAdmin);$('entryForm').closest('section').classList.toggle('hidden',!canAdd);
+ $('usersBtn').classList.toggle('hidden',!isAdmin);$('delParty').classList.toggle('hidden',!isAdmin);$('entryForm').closest('section').classList.toggle('hidden',!canAdd);
  const years=[...new Set(grp().map(r=>String(r.year)))].sort(),old=$('filterYear').value;
  $('filterYear').innerHTML='<option value="">All years</option>'+years.map(y=>`<option value="${esc(y)}">${esc(y)}</option>`).join('');$('filterYear').value=years.includes(old)?old:'';
  const x=extra(grp(),null);$('totalUsd').textContent=fmt(x.usd);$('totalAed').textContent=fmt(x.aed);$('totalInr').textContent=fmt(x.inr);
