@@ -124,6 +124,27 @@ input,select,textarea{transition:border-color .2s,box-shadow .2s}input:focus,sel
 .tag{display:inline-block;font-size:10px;font-weight:800;border-radius:20px;padding:2px 7px;background:#eef0fb;color:#526176}.tag.pay{background:#ffe3d6;color:#a8330a}.tag.rec{background:#d8f5e8;color:#0b6b49}
 #sumTable{min-width:760px}#sumTable th:first-child,#sumTable td:first-child{text-align:left}#sumTable tr.grp td{font-weight:800;background:#f5f6ff}#sumTable .sub2{padding-left:28px}
 .link{background:none;color:#3b2f9e;padding:0;text-decoration:underline;font-size:14px}
+.side button{display:flex;align-items:center}.side [data-tab="12"]::before{content:"👥"}
+.side .nbadge{margin-left:auto;background:#e03131;color:#fff;border-radius:999px;font-size:11px;font-weight:800;padding:1px 8px}
+.ustats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.ustat{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #d9dcf2;color:#3a3f66;padding:8px 14px;border-radius:999px}
+.ustat b{background:#eef0fb;border-radius:999px;padding:1px 9px}.ustat.on{background:#3b2f9e;color:#fff;border-color:#3b2f9e}.ustat.on b{background:#ffffff33}
+.ustat.alert b{background:#e03131;color:#fff}
+.uh{margin:16px 0 8px;font-size:14px;color:#1b1450}
+.urow{display:grid;grid-template-columns:auto minmax(160px,1fr) auto;gap:8px 14px;align-items:center;padding:12px 14px;border:1px solid #e2e4f4;border-radius:14px;background:#fff;margin-bottom:10px;animation:rise .35s var(--ease) backwards;transition:box-shadow .2s,transform .2s}
+.urow:hover{box-shadow:0 8px 20px #2a1f7a1a;transform:translateY(-1px)}.urow.pend{border-color:#ffb703;background:#fffaf0}
+.uav{grid-row:span 2;width:44px;height:44px;border-radius:50%;color:#fff;display:grid;place-items:center;font-weight:800;font-size:18px}
+.uinfo{display:flex;flex-direction:column;gap:3px}.you{color:#64748b;font-weight:600}
+.ubadge{font-size:11px;font-weight:800;border-radius:999px;padding:2px 9px;width:fit-content;background:#eef0fb;color:#3a3f66}
+.ubadge.ADMIN{background:#ffe3d6;color:#a8330a}.ubadge.EDITOR{background:#d8f5e8;color:#0b6b49}.ubadge.PENDING{background:#fff0c2;color:#7a5600}
+.uacts{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:flex-end}
+.useg{display:inline-flex;border:1px solid #d9dcf2;border-radius:10px;overflow:hidden}
+.useg button{border-radius:0;background:#fff;color:#526176;padding:7px 12px}.useg button.on{background:#3b2f9e;color:#fff}.useg button:disabled{opacity:.6;cursor:default}
+.uchips{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{background:#f1f3fb;color:#526176;border:1px solid #dfe2f4;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:700}
+.chip.on{background:#d8f5e8;color:#0b6b49;border-color:#9fe0c3}.chip:disabled{opacity:.75;cursor:default}
+@media(max-width:700px){.urow{grid-template-columns:auto 1fr}.uacts,.uchips{grid-column:1/-1;justify-content:flex-start}}
+#report tr.gap td{padding:0;height:8px;background:#fff;border-left:0;border-right:0}
 </style>
 </head>
 <body>
@@ -144,8 +165,12 @@ input,select,textarea{transition:border-color .2s,box-shadow .2s}input:focus,sel
   <div class="note" role="status" id="authMsg">Log in, or sign up and wait for Admin approval.</div>
  </form></div>
  <section class="toolbar"><div style="flex:1"><b id="who"></b><div class="hint"><span id="connDetail"></span> Last successful sync: <b id="lastSync">never</b></div></div>
-  <button class="secondary" id="usersBtn">Manage users</button><button class="primary" id="syncBtn">Sync Now</button><button class="dark" id="logoutBtn">Log out</button></section>
- <section class="panel hidden" id="usersPanel"><h2>Users and permissions</h2><div id="usersList"></div></section>
+  <button class="primary" id="syncBtn">Sync Now</button><button class="dark" id="logoutBtn">Log out</button></section>
+ <section class="panel hidden" id="usersPanel">
+ <div class="panel-head"><div><h2>👥 User Management</h2><div class="hint">Changes save instantly. Click a level or a tab chip. <span id="uStamp"></span></div><div class="hint"><b>Viewer</b> view only · <b>Editor</b> can add entries · <b>Admin</b> can also edit, delete and manage users</div></div>
+ <div class="actions"><input id="uSearch" placeholder="Search users…" aria-label="Search users" style="width:220px"><button type="button" class="secondary" id="uRefresh">Refresh</button></div></div>
+ <div class="ustats" id="uStats"></div><div id="uList"></div>
+</section>
 
  <section class="toolbar">
   <div class="field"><label for="filterYear">YEAR FILTER</label><select id="filterYear"><option value="">All years</option></select></div>
@@ -154,11 +179,11 @@ input,select,textarea{transition:border-color .2s,box-shadow .2s}input:focus,sel
  </section>
 
  <section class="metrics">
-  <div class="metric"><div class="k">USD EXTRA PAID</div><div class="v" id="totalUsd">0.00</div><small>All periods, both parties</small></div>
-  <div class="metric"><div class="k">AED EXTRA PAID</div><div class="v" id="totalAed">0.00</div><small>All periods, both parties</small></div>
-  <div class="metric"><div class="k">INR EXTRA PAID</div><div class="v" id="totalInr">0.00</div><small>All periods, both parties</small></div>
-  <div class="metric"><div class="k">USD ROE</div><div class="v" id="roeUsd">—</div><small>Extra Paid INR ÷ USD</small></div>
-  <div class="metric"><div class="k">AED ROE</div><div class="v" id="roeAed">—</div><small>Extra Paid INR ÷ AED</small></div>
+  <div class="metric"><div class="k">USD NET BALANCE</div><div class="v" id="totalUsd">0.00</div><small>All periods, both parties</small></div>
+  <div class="metric"><div class="k">AED NET BALANCE</div><div class="v" id="totalAed">0.00</div><small>All periods, both parties</small></div>
+  <div class="metric"><div class="k">INR NET BALANCE</div><div class="v" id="totalInr">0.00</div><small>All periods, both parties</small></div>
+  <div class="metric"><div class="k">USD ROE</div><div class="v" id="roeUsd">—</div><small>Net Balance INR ÷ USD</small></div>
+  <div class="metric"><div class="k">AED ROE</div><div class="v" id="roeAed">—</div><small>Net Balance INR ÷ AED</small></div>
  </section>
 
  <section class="panel">
@@ -177,7 +202,7 @@ input,select,textarea{transition:border-color .2s,box-shadow .2s}input:focus,sel
     <div class="field"><button class="primary" type="submit" id="saveBtn">Save transaction</button></div>
    </div>
   </form>
-  <div class="note">Forex P&amp;L = CONFIRMATION − PAYMENT + ADJUSTMENT. Extra Paid = OPENING BALANCE + all P&amp;L. USD ROE = INR ÷ USD and AED ROE = INR ÷ AED on the combined figures. Use month block 2 when a month appears twice.</div>
+  <div class="note">Forex P&amp;L = CONFIRMATION − PAYMENT − BANK CHARGES + ADJUSTMENT. Each entry appears on its own row. Net Balance = OPENING BALANCE + all P&amp;L. USD ROE = INR ÷ USD and AED ROE = INR ÷ AED on the combined figures. Use month block 2 when a month appears twice.</div>
  </section>
 
  <section class="panel"><div class="panel-head"><h2>Party-wise Forex P&amp;L Statement</h2><div class="hint">Click a party figure to edit it. Enter saves, Esc cancels. Changing USD sets AED = USD × 3.67.</div></div><div class="tablewrap" style="max-height:70vh"><table id="report"></table></div></section>
@@ -185,7 +210,7 @@ input,select,textarea{transition:border-color .2s,box-shadow .2s}input:focus,sel
  
  <footer>Forex Dashboard · Data stored in Google Sheets · Currency amounts shown to 2 decimal places</footer>
 <section class="panel hidden" id="ledgerPanel">
- <div class="panel-head"><div><h2>Forex Ledger</h2><div class="hint">Built automatically from all group tabs. Credit = payable, Debit = receivable. Make changes in the group tabs.</div></div><button type="button" class="secondary" id="lgExport">Export Ledger (CSV)</button></div>
+ <div class="panel-head"><div><h2>Forex Ledger: Bank Charges</h2><div class="hint">Shows only BANK CHARGES entries from all group tabs. Positive amount = Credit, negative amount = Debit. Make changes in the group tabs.</div></div><button type="button" class="secondary" id="lgExport">Export Ledger (CSV)</button></div>
  <div class="actions" style="margin-bottom:12px">
   <div class="field"><label for="lgGroup">GROUP</label><select id="lgGroup"><option value="">All groups</option></select></div>
   <div class="field"><label for="lgParty">PARTY</label><select id="lgParty"><option value="">All parties</option></select></div>
@@ -248,7 +273,7 @@ async function api(action,data={},url=apiUrl){
   if(!out.ok)throw new Error(out.error||'Request failed');
   if(out.token)token=out.token;
   if(out.role){role=out.role;me=out.user;isAdmin=role==='ADMIN';canAdd=isAdmin||role==='EDITOR';}
-  if(out.users)userList=out.users;
+  if(out.users&&uPending<=1)userList=out.users;
   if(out.tabs)myTabs=out.tabs;
   if(out.parties)applyParties(out.parties);
   if(out.files){files=out.files;renderFiles();}
@@ -293,13 +318,95 @@ async function authenticate(action){
 }
 function logout(msg){
  const t=token;token='';if(t&&!msg)api('logout',{token:t}).catch(()=>{});
- role=me='';isAdmin=canAdd=false;gen++;records=[];cash=[];auditRows=[];renderAudit();myTabs=[];files=[];received=null;renderFiles();note='';noteDirty=false;$('noteMsg').textContent='';userList=[];cbReset();snapshot='';const url=apiUrl;apiUrl='';
+ role=me='';isAdmin=canAdd=false;gen++;records=[];cash=[];auditRows=[];renderAudit();myTabs=[];files=[];received=null;renderFiles();note='';noteDirty=false;$('noteMsg').textContent='';userList=[];uSel={};usersOn=false;cbReset();snapshot='';const url=apiUrl;apiUrl='';
  document.querySelectorAll('#report input').forEach(x=>x.remove());clearForm();render();$('usersPanel').classList.add('hidden');
  $('auth').classList.remove('hidden');say(msg||'You are logged out.');
 }
-async function users(action='users',data={}){
- try{await api(action,data);}catch(err){alert(err.message);}
- $('usersList').innerHTML=userList.map(u=>`<p class="actions"><b style="min-width:160px">${esc(u.user)}</b><select data-user="${esc(u.user)}" style="width:200px"${u.user===me?' disabled':''}>${[['PENDING','Pending approval'],['VIEWER','Viewer (view only)'],['EDITOR','Data entry (add only)'],['ADMIN','Admin (full control)'],['REMOVE','Remove user']].map(([v,l])=>`<option value="${v}"${v===u.role?' selected':''}>${l}</option>`).join('')}</select>${[...GROUPS.map(x=>x.name),'Forex Ledger','CB','Calculator'].map((name,i)=>`<label><input type="checkbox" style="width:auto" data-user="${esc(u.user)}" value="${TAB_KEYS[i]}"${u.role==='ADMIN'||u.tabs.includes(TAB_KEYS[i])?' checked':''}${u.role==='ADMIN'?' disabled':''}> ${esc(name)}</label>`).join('')}</p>`).join('');
+let uFilter='ALL', uQuery='', uPending=0, uDirty=false, uTimers={}, uSel={}, uConfirm='', uConfirmTimer=0, uChain=Promise.resolve();
+const LEVELS=[['VIEWER','Viewer'],['EDITOR','Editor'],['ADMIN','Admin']];
+const LEVEL_TEXT={VIEWER:'Viewer · view only',EDITOR:'Editor · can add entries',ADMIN:'Admin · full control'};
+const TAB_NAMES=()=>[...GROUPS.map(x=>x.name),'Forex Ledger','CB','Calculator'];
+const pendingCount=()=>userList.filter(u=>u.role==='PENDING').length;
+const uFind=n=>userList.find(u=>u.user===n);
+function usersChanged(){drawSide();renderUsers();}
+async function loadUsers(){
+ if(!isAdmin||!apiUrl)return;
+ uPending++;
+ try{await api('users');$('uStamp').textContent='Updated '+new Date().toLocaleTimeString('en-IN');}
+ catch(err){if(usersOn)$('connDetail').textContent=err.message;}
+ finally{uPending--;usersChanged();}
+}
+// Changes show at once; requests run one after another so the server ends up exactly as shown.
+function uSend(action,data){
+ uPending++;
+ const run=()=>api(action,data).catch(err=>{uDirty=true;alert(err.message);}).finally(()=>{uPending--;if(!uPending&&uDirty){uDirty=false;loadUsers();}else usersChanged();});
+ uChain=uChain.then(run);return uChain;
+}
+function schedTabs(name){
+ if(uTimers[name])clearTimeout(uTimers[name]);else uPending++;
+ uTimers[name]=setTimeout(()=>{delete uTimers[name];uPending--;const u=uFind(name);if(u&&u.role!=='PENDING')uSend('setTabs',{user:name,tabs:[...(u.tabs||[])]});},350);
+}
+function uSetLevel(name,lvl){
+ const u=uFind(name);if(!u||name===me||u.role===lvl||u.role==='PENDING')return;
+ if(lvl==='ADMIN'&&!confirm('Make '+name+' an Admin? Admins have full control, including managing users.'))return;
+ u.role=lvl;if(lvl==='ADMIN')u.tabs=[...TAB_KEYS];
+ usersChanged();uSend('setRole',{user:name,newRole:lvl});
+}
+function uToggleTab(name,key){
+ const u=uFind(name);if(!u||u.role==='ADMIN')return;
+ const flip=list=>list.includes(key)?list.filter(k=>k!==key):[...list,key];
+ if(u.role==='PENDING'){uSel[name]=flip(uSel[name]||[]);renderUsers();return;}
+ u.tabs=flip(u.tabs||[]);renderUsers();schedTabs(name);
+}
+function uSetAll(name,all){
+ const u=uFind(name);if(!u||u.role==='ADMIN')return;
+ const keys=all?[...TAB_KEYS]:[];
+ if(u.role==='PENDING'){uSel[name]=keys;renderUsers();return;}
+ u.tabs=keys;renderUsers();schedTabs(name);
+}
+function uApprove(name,lvl){
+ const u=uFind(name);if(!u||u.role!=='PENDING')return;
+ const tabs=uSel[name]||[];delete uSel[name];
+ u.role=lvl;u.tabs=[...tabs];usersChanged();
+ uSend('setRole',{user:name,newRole:lvl,tabs});
+}
+function uRemove(name){
+ if(uConfirm!==name){uConfirm=name;clearTimeout(uConfirmTimer);uConfirmTimer=setTimeout(()=>{uConfirm='';renderUsers();},4000);renderUsers();return;}
+ uConfirm='';clearTimeout(uConfirmTimer);
+ userList=userList.filter(u=>u.user!==name);delete uSel[name];usersChanged();
+ uSend('setRole',{user:name,newRole:'REMOVE'});
+}
+function usersClick(e){
+ const b=e.target.closest('button');if(!b||b.disabled)return;
+ const name=b.dataset.user,d=b.dataset;
+ if(b.id==='uRefresh')return loadUsers();
+ if(d.filter){uFilter=d.filter;return renderUsers();}
+ if(d.lvl)return uSetLevel(name,d.lvl);
+ if(d.chip)return uToggleTab(name,d.chip);
+ if(d.tabs)return uSetAll(name,d.tabs==='all');
+ if(d.appr)return uApprove(name,d.appr);
+ if(d.rm)return uRemove(name);
+}
+function renderUsers(){
+ if(!usersOn||!isAdmin)return;
+ const q=uQuery,ok=u=>!q||u.user.includes(q),count=r=>userList.filter(u=>u.role===r).length;
+ const f=document.activeElement,fd=f&&f.dataset&&f.closest&&f.closest('#uList')?f.dataset:null;
+ const focusSel=fd?`[data-user="${fd.user}"]`+(fd.chip?`[data-chip="${fd.chip}"]`:fd.lvl?`[data-lvl="${fd.lvl}"]`:fd.tabs?`[data-tabs="${fd.tabs}"]`:fd.rm?'[data-rm]':fd.appr?`[data-appr="${fd.appr}"]`:''):'';
+ $('uStats').innerHTML=[['ALL','All',userList.length],['PENDING','Pending',count('PENDING')],['VIEWER','Viewers',count('VIEWER')],['EDITOR','Editors',count('EDITOR')],['ADMIN','Admins',count('ADMIN')]]
+  .map(([k,l,c])=>`<button type="button" class="ustat${uFilter===k?' on':''}${k==='PENDING'&&c?' alert':''}" data-filter="${k}"><b>${c}</b>${l}</button>`).join('');
+ const chips=(sel,dis,name)=>TAB_NAMES().map((t,i)=>{const on=sel.includes(TAB_KEYS[i]);return `<button type="button" class="chip${on?' on':''}" data-chip="${TAB_KEYS[i]}" data-user="${esc(name)}" aria-pressed="${on}"${dis?' disabled':''}>${esc(t)}</button>`;}).join('');
+ const avatar=name=>`<div class="uav" style="background:hsl(${[...name].reduce((a,c)=>a+c.charCodeAt(0),0)*37%360} 55% 42%)">${esc(name[0].toUpperCase())}</div>`;
+ const rm=(name,label)=>`<button type="button" class="danger mini" data-rm="1" data-user="${esc(name)}">${uConfirm===name?'Click again to confirm':label}</button>`;
+ const quick=name=>`<button type="button" class="secondary mini" data-tabs="all" data-user="${esc(name)}">All</button><button type="button" class="secondary mini" data-tabs="none" data-user="${esc(name)}">None</button>`;
+ const pend=(uFilter==='ALL'||uFilter==='PENDING')?userList.filter(u=>u.role==='PENDING'&&ok(u)):[];
+ const rows=userList.filter(u=>u.role!=='PENDING'&&ok(u)&&(uFilter==='ALL'||uFilter===u.role));
+ const pendHtml=pend.map(u=>`<div class="urow pend">${avatar(u.user)}<div class="uinfo"><b>${esc(u.user)}</b><span class="ubadge PENDING">Tick the tabs they need, then approve</span></div><div class="uacts"><button type="button" class="primary mini" data-appr="VIEWER" data-user="${esc(u.user)}">Approve: Viewer</button><button type="button" class="primary mini" data-appr="EDITOR" data-user="${esc(u.user)}">Approve: Editor</button>${rm(u.user,'Reject')}</div><div class="uchips">${chips(uSel[u.user]||[],false,u.user)}${quick(u.user)}</div></div>`).join('');
+ const rowHtml=rows.map(u=>{
+  const self=u.user===me,adm=u.role==='ADMIN',name=esc(u.user);
+  return `<div class="urow">${avatar(u.user)}<div class="uinfo"><b>${name}${self?' <span class="you">(you)</span>':''}</b><span class="ubadge ${u.role}">${LEVEL_TEXT[u.role]||esc(u.role)}</span></div><div class="uacts"><div class="useg" role="group" aria-label="Level for ${name}">${LEVELS.map(([v,l])=>`<button type="button" class="${u.role===v?'on':''}" data-lvl="${v}" data-user="${name}"${self?' disabled':''}>${l}</button>`).join('')}</div>${self?'':rm(u.user,'Remove')}</div><div class="uchips">${chips(adm?TAB_KEYS:(u.tabs||[]),adm,u.user)}${adm?'<span class="hint">Admins always see every tab</span>':quick(u.user)}</div></div>`;
+ }).join('');
+ $('uList').innerHTML=(pendHtml?'<h3 class="uh">⏳ Waiting for approval</h3>'+pendHtml:'')+(rowHtml?'<h3 class="uh">Users</h3>'+rowHtml:'')||`<div class="empty">${userList.length?'No users match.':'Loading users…'}</div>`;
+ if(focusSel){const n=document.getElementById('uList').querySelector(focusSel);if(n&&!n.disabled)n.focus({preventScroll:true});}
 }
 function saveUrl(){
  const url=$('apiUrl').value.trim();
@@ -323,8 +430,7 @@ function init(){
  $('authForm').onsubmit=e=>{e.preventDefault();authenticate('login');};
  $('signupBtn').onclick=()=>authenticate('signup');$('testBtn').onclick=()=>authenticate('ping');
  $('syncBtn').onclick=sync;$('logoutBtn').onclick=()=>logout();
- $('usersBtn').onclick=()=>{if(!$('usersPanel').classList.toggle('hidden'))users();};
- $('usersList').onchange=e=>{const el=e.target;if(el.type==='checkbox')return users('setTabs',{user:el.dataset.user,tabs:[...el.closest('p').querySelectorAll('input:checked')].map(x=>x.value)});if(el.value==='REMOVE'&&!confirm('Remove '+el.dataset.user+'?'))return users();users('setRole',{user:el.dataset.user,newRole:el.value});};
+ $('usersPanel').addEventListener('click',usersClick);$('uSearch').oninput=e=>{uQuery=e.target.value.trim().toLowerCase();renderUsers();};
  $('filterYear').onchange=render;$('filterMonth').onchange=render;
  $('exportBtn').onclick=exportCsv;
  $('usd').addEventListener('input',()=>{$('aed').value=$('usd').value===''?'':toAed(Number($('usd').value)).toFixed(2);});
@@ -344,11 +450,12 @@ function init(){
  render();
  try{localStorage.removeItem(URL_KEY);}catch(_){}
  setInterval(sync,15000);
+ setInterval(()=>{if(isAdmin&&apiUrl&&!uPending&&!document.hidden)loadUsers();},15000);
 }
 async function saveRecord(e){
  e.preventDefault();
  if(!editingId&&!pendingId)pendingId='FX-'+Date.now()+'-'+Math.random().toString(36).slice(2,7);
- const rec={id:editingId||pendingId,year:Number($('year').value),month:$('month').value,party:$('party').value,set:Number($('set').value)||1,particulars:$('particulars').value.trim().toUpperCase(),usd:Number($('usd').value)||0,aed:Number($('aed').value)||0,inr:Number($('inr').value)||0};
+ const rec={id:editingId||pendingId,year:Number($('year').value),month:$('month').value,party:$('party').value,set:Number($('set').value)||1,particulars:normPart($('particulars').value),usd:Number($('usd').value)||0,aed:Number($('aed').value)||0,inr:Number($('inr').value)||0};
  if(!rec.year||!rec.month||!rec.particulars){alert('Please complete Year, Month and Particulars.');return;}
  $('saveBtn').textContent='Saving…';
  if(await write('save',{record:rec,isNew:!editingId,baseVersion}))clearForm();
@@ -369,11 +476,11 @@ const TAB_KEYS=[...GROUPS.map((x,i)=>'g'+i),'ledger','cb','calc'];
 let myTabs=[];
 const may=i=>i===GROUPS.length+4||isAdmin||myTabs.includes(TAB_KEYS[i]);
 function syncTabs(){
- const current=sumOn?GROUPS.length+4:auditOn?GROUPS.length+3:calcOn?GROUPS.length+2:cbOn?GROUPS.length+1:ledgerOn?GROUPS.length:tab,first=TAB_KEYS.findIndex((k,i)=>may(i));
+ const current=usersOn?GROUPS.length+5:sumOn?GROUPS.length+4:auditOn?GROUPS.length+3:calcOn?GROUPS.length+2:cbOn?GROUPS.length+1:ledgerOn?GROUPS.length:tab,first=TAB_KEYS.findIndex((k,i)=>may(i));
  if(!may(current))selectTab(first<0?0:first);else drawSide();
 }
 const AED_PER_USD=3.67, toAed=usd=>Math.round(usd*AED_PER_USD*100)/100;
-let tab=0, PARTIES=[], HEADS=[], ledgerOn=false, cbOn=false, calcOn=false, auditOn=false, sumOn=false, cash=[], auditRows=[];
+let tab=0, PARTIES=[], HEADS=[], ledgerOn=false, cbOn=false, calcOn=false, auditOn=false, sumOn=false, usersOn=false, cash=[], auditRows=[];
 const real=()=>GROUPS[tab].parties;
 const grp=()=>records.filter(r=>real().includes(r.party||'NIM'));
 function setColumns(){
@@ -401,12 +508,12 @@ async function removeParty(){
  if(confirm('Remove party '+name+'? Only possible if it has no entries.'))await write('partyRemove',{group:tab,name});
 }
 function drawSide(){
- $('side').innerHTML=[...GROUPS.map(x=>x.name),'FOREX LEDGER','CB','CALCULATOR','AUDIT','SUMMARY'].map((name,n)=>may(n)?`<button type="button" data-tab="${n}"${n===(sumOn?GROUPS.length+4:auditOn?GROUPS.length+3:calcOn?GROUPS.length+2:cbOn?GROUPS.length+1:ledgerOn?GROUPS.length:tab)?' aria-current="page"':''}>${esc(name)}</button>`:'').join('');
+ $('side').innerHTML=[...GROUPS.map(x=>x.name),'FOREX LEDGER','CB','CALCULATOR','AUDIT','SUMMARY','USERS'].map((name,n)=>may(n)?`<button type="button" data-tab="${n}"${n===(usersOn?GROUPS.length+5:sumOn?GROUPS.length+4:auditOn?GROUPS.length+3:calcOn?GROUPS.length+2:cbOn?GROUPS.length+1:ledgerOn?GROUPS.length:tab)?' aria-current="page"':''}>${esc(name)}${n===GROUPS.length+5&&pendingCount()?`<span class="nbadge">${pendingCount()}</span>`:''}</button>`:'').join('');
 }
 function selectTab(i){
- if(i>=GROUPS.length){ledgerOn=i===GROUPS.length;cbOn=i===GROUPS.length+1;calcOn=i===GROUPS.length+2;auditOn=i===GROUPS.length+3;sumOn=i===GROUPS.length+4;if(auditOn)loadAudit();drawSide();clearForm();render();return;}
+ if(i>=GROUPS.length){ledgerOn=i===GROUPS.length;cbOn=i===GROUPS.length+1;calcOn=i===GROUPS.length+2;auditOn=i===GROUPS.length+3;sumOn=i===GROUPS.length+4;usersOn=i===GROUPS.length+5;if(auditOn)loadAudit();if(usersOn)loadUsers();drawSide();clearForm();render();return;}
  tab=i;setColumns();
- ledgerOn=cbOn=calcOn=auditOn=sumOn=false;drawSide();
+ ledgerOn=cbOn=calcOn=auditOn=sumOn=usersOn=false;drawSide();
  $('filterYear').value='';$('filterMonth').value='';clearForm();render();
 }
 function total(rows,party,part){
@@ -415,8 +522,8 @@ function total(rows,party,part){
  return t;
 }
 function pnl(rows,party){
- const a=total(rows,party,'CONFIRMATION'),b=total(rows,party,'PAYMENT'),j=total(rows,party,'ADJUSTMENT');
- return Object.fromEntries(CUR.map(c=>[c,a[c]-b[c]+j[c]]));
+ const a=total(rows,party,'CONFIRMATION'),b=total(rows,party,'PAYMENT'),k=total(rows,party,'BANK CHARGES'),j=total(rows,party,'ADJUSTMENT');
+ return Object.fromEntries(CUR.map(c=>[c,a[c]-b[c]-k[c]+j[c]]));
 }
 function extra(rows,party){
  const o=total(rows,party,'OPENING BALANCE'),p={usd:0,aed:0,inr:0};
@@ -429,17 +536,35 @@ function groupBy(rows){
  .forEach(r=>{if(r.particulars==='OPENING BALANCE')return;const k=r.year+'|'+r.month+'|'+(r.set||1);if(!m.has(k))m.set(k,[]);m.get(k).push(r);});
  return m;
 }
+const ROW_LABEL={'BANK CHARGES':'BANK CHARGES BOOKED'};
+function normPart(p){
+ p=String(p).trim().toUpperCase().replace(/\s+/g,' ');
+ if(/^BANK CHARGES?( BOOKED)?$/.test(p))return 'BANK CHARGES';
+ if(/^(CONFIRMATION|PAYMENT|ADJUSTMENT)S?$/.test(p))return p.replace(/S$/,'');
+ if(/^OPENING( BALANCE)?$/.test(p))return 'OPENING BALANCE';
+ return p;
+}
 function reportRows(){
  const y=$('filterYear').value,m=$('filterMonth').value,out=[];
- const line=(cls,year,month,label,get,recs=[])=>{
+ const line=(cls,year,month,label,get,recs=[],meta=null)=>{
   const v=PARTIES.map(get),t=v[v.length-1];
-  out.push({cls,recs,cells:[year,month,label,...v.flatMap(x=>CUR.map(c=>Math.round(x[c]*100)/100)),rate(t.inr,Math.round(t.usd*100)/100),rate(t.inr,Math.round(t.aed*100)/100)]});
+  out.push({cls,recs,meta,cells:[year,month,label,...v.flatMap(x=>CUR.map(c=>Math.round(x[c]*100)/100)),rate(t.inr,Math.round(t.usd*100)/100),rate(t.inr,Math.round(t.aed*100)/100)]});
  };
  if(!y&&!m)line('open','','','OPENING',p=>total(grp(),p,'OPENING BALANCE'),grp().filter(r=>r.particulars==='OPENING BALANCE'));
  for(const [key,items] of groupBy(grp().filter(r=>(!y||String(r.year)===y)&&(!m||r.month===m)))){
   const [yr,mo]=key.split('|');
-  ['CONFIRMATION','PAYMENT'].forEach(k=>line('in',yr,mo,k,p=>total(items,p,k),items.filter(r=>r.particulars===k)));
-  if(items.some(r=>r.particulars==='ADJUSTMENT'))line('in',yr,mo,'ADJUSTMENT',p=>total(items,p,'ADJUSTMENT'),items.filter(r=>r.particulars==='ADJUSTMENT'));
+  const meta={year:Number(yr),month:mo,set:items[0].set||1};
+  // every entry gets its own row; row N shows each party's Nth entry of that kind
+  ['CONFIRMATION','PAYMENT','BANK CHARGES','ADJUSTMENT'].forEach(k=>{
+   const lists=real().map(p=>items.filter(r=>r.particulars===k&&(r.party||'NIM')===p));
+   const rowsNeeded=Math.max(1,...lists.map(l=>l.length));
+   for(let i=0;i<rowsNeeded;i++){
+    const picked=lists.map(l=>l[i]).filter(Boolean);
+    const sumOf=list=>list.reduce((t,r)=>{CUR.forEach(c=>t[c]+=Number(r[c])||0);return t;},{usd:0,aed:0,inr:0});
+    line('in',yr,mo,k,p=>sumOf(p?picked.filter(r=>(r.party||'NIM')===p):picked),picked,meta);
+   }
+  });
+  out.push({cls:'gap',recs:[],meta:null,cells:[]});
   line('pl',yr,mo,'FOREX P&L',p=>pnl(items,p));
  }
  return out;
@@ -456,13 +581,13 @@ function due(v){
 function renderReport(){
  shown=reportRows();
  const end=3+3*PARTIES.length,editEnd=3+3*real().length,isSep=i=>i>3&&i<end&&(i-3)%3===0;
- const cell=(v,i,n)=>(isSep(i)?SEP:'')+(i<3?`<td class="l">${esc(v)}</td>`:`<td data-neg="${i<end&&v<0}"${i<editEnd&&shown[n].cls!=='pl'&&(isAdmin||(canAdd&&!shown[n].recs.some(r=>(r.party||'NIM')===real()[Math.floor((i-3)/3)])))?` class="edit" tabindex="0" data-row="${n}" data-col="${i}"`:''}>${i>=end?(v===null?'—':v.toFixed(i===end?3:2)):v?fmt(v):'-'}</td>`);
+ const cell=(v,i,n)=>(isSep(i)?SEP:'')+(i<3?`<td class="l">${esc(i===2?(ROW_LABEL[v]||v):v)}</td>`:`<td data-neg="${i<end&&v<0}"${i<editEnd&&shown[n].cls!=='pl'&&(isAdmin||(canAdd&&!shown[n].recs.some(r=>(r.party||'NIM')===real()[Math.floor((i-3)/3)])))?` class="edit" tabindex="0" data-row="${n}" data-col="${i}"`:''}>${i>=end?(v===null?'—':v.toFixed(i===end?3:2)):v?fmt(v):'-'}</td>`);
  const foot=PARTIES.map(p=>{const x=extra(grp(),p);return CUR.map(c=>`<td>${fmt(x[c])}${due(x[c])}</td>`).join('');}).join(SEP);
  const head=HEADS.map((h,i)=>(isSep(i)?'<th class="sep"></th>':'')+`<th>${i<3?h:i<end?h.slice(-3):h}</th>`).join('');
  const x=extra(grp(),null),ru=rate(x.inr,x.usd),ra=rate(x.inr,x.aed),r2=(v,d)=>v===null?'—':v.toFixed(d);
  const act=v=>isAdmin?v:'';
  const bands=PARTIES.map((p,n)=>`<th colspan="${n===PARTIES.length-1?5:3}" class="g${p?n%2+1:3}">${esc(p||'TOTAL')}</th>`).join('<th class="sep"></th>');
- $('report').innerHTML=`<thead><tr><th colspan="3"></th>${bands}${act('<th></th>')}</tr><tr>${head}${act('<th>ACTION</th>')}</tr></thead><tbody>${shown.map((r,n)=>`<tr class="${r.cls}">${r.cells.map((v,i)=>cell(v,i,n)).join('')}${act(`<td class="l">${actions(r.recs)}</td>`)}</tr>`).join('')}</tbody><tfoot><tr><td colspan="3">EXTRA PAID (all periods)</td>${foot}<td>${r2(ru,3)}</td><td>${r2(ra,2)}</td>${act('<td></td>')}</tr></tfoot>`;
+ $('report').innerHTML=`<thead><tr><th colspan="3"></th>${bands}${act('<th></th>')}</tr><tr>${head}${act('<th>ACTION</th>')}</tr></thead><tbody>${shown.map((r,n)=>r.cls==='gap'?`<tr class="gap"><td colspan="${3+3*PARTIES.length+PARTIES.length-1+2+(isAdmin?1:0)}"></td></tr>`:`<tr class="${r.cls}">${r.cells.map((v,i)=>cell(v,i,n)).join('')}${act(`<td class="l">${actions(r.recs)}</td>`)}</tr>`).join('')}</tbody><tfoot><tr><td colspan="3">NET BALANCE (all periods)</td>${foot}<td>${r2(ru,3)}</td><td>${r2(ra,2)}</td>${act('<td></td>')}</tr></tfoot>`;
 }
 let shown=[];
 function editCell(td){
@@ -484,7 +609,7 @@ function editCell(td){
   input.remove();td.innerHTML=html;
   if(!save||n===old)return;
   if(!Number.isFinite(n)){alert('Enter a number, for example -1234.50 or (1,234.50).');return;}
-  const [, , label]=row.cells, base=row.recs[0]||grp().find(r=>r.particulars===label);
+  const [, , label]=row.cells, base=row.recs[0]||row.meta||grp().find(r=>r.particulars===label);
   if(!rec&&!base){alert('Add this entry using the form first.');return;}
   const record=rec?{...rec,[cur]:n}:{id:'FX-'+Date.now()+'-'+Math.random().toString(36).slice(2,7),year:base.year,month:base.month,set:base.set||1,particulars:label==='OPENING'?'OPENING BALANCE':label,party,usd:0,aed:0,inr:0,[cur]:n};
   if(cur==='usd')record.aed=toAed(n);
@@ -496,30 +621,31 @@ function editCell(td){
  input.onblur=()=>finish(true);
 }
 function render(){
- $('who').textContent=me?me+' · '+({ADMIN:'Admin',EDITOR:'Data entry',VIEWER:'Viewer'}[role]||''):'';
- $('usersBtn').classList.toggle('hidden',!isAdmin);$('delParty').classList.toggle('hidden',!isAdmin);$('entryForm').closest('section').classList.toggle('hidden',!canAdd);
+ $('who').textContent=me?me+' · '+({ADMIN:'Admin',EDITOR:'Editor',VIEWER:'Viewer'}[role]||''):'';
+ $('delParty').classList.toggle('hidden',!isAdmin);$('entryForm').closest('section').classList.toggle('hidden',!canAdd);
  const years=[...new Set(grp().map(r=>String(r.year)))].sort(),old=$('filterYear').value;
  $('filterYear').innerHTML='<option value="">All years</option>'+years.map(y=>`<option value="${esc(y)}">${esc(y)}</option>`).join('');$('filterYear').value=years.includes(old)?old:'';
  const x=extra(grp(),null);$('totalUsd').textContent=fmt(x.usd);$('totalAed').textContent=fmt(x.aed);$('totalInr').textContent=fmt(x.inr);
  $('roeUsd').textContent=rate(x.inr,x.usd)?.toFixed(3)??'—';$('roeAed').textContent=rate(x.inr,x.aed)?.toFixed(2)??'—';
  renderReport();
- ['exportBtn','totalUsd','report'].forEach(id=>$(id).closest('section').classList.toggle('hidden',ledgerOn||cbOn||calcOn||auditOn||sumOn));
+ ['exportBtn','totalUsd','report'].forEach(id=>$(id).closest('section').classList.toggle('hidden',ledgerOn||cbOn||calcOn||auditOn||sumOn||usersOn));
  $('auditPanel').classList.toggle('hidden',!(auditOn&&isAdmin));
+ $('usersPanel').classList.toggle('hidden',!(usersOn&&isAdmin));if(usersOn&&isAdmin)renderUsers();
  $('sumPanel').classList.toggle('hidden',!sumOn);if(sumOn)renderSummary();
  $('calcPanel').classList.toggle('hidden',!calcOn);showNote();renderFiles();$('calcSave').classList.toggle('hidden',!canAdd);
  $('cbPanel').classList.toggle('hidden',!cbOn);if(cbOn)renderCash();
- if(ledgerOn||cbOn||calcOn||auditOn||sumOn)$('entryForm').closest('section').classList.add('hidden');
+ if(ledgerOn||cbOn||calcOn||auditOn||sumOn||usersOn)$('entryForm').closest('section').classList.add('hidden');
  $('ledgerPanel').classList.toggle('hidden',!ledgerOn);
  if(ledgerOn)renderLedger();
  if(role&&!isAdmin&&!myTabs.length){['exportBtn','totalUsd','report','entryForm'].forEach(id=>$(id).closest('section').classList.add('hidden'));$('connDetail').textContent='No tabs assigned yet. Ask the Admin for access.';}
 }
-const ORDER=['OPENING BALANCE','CONFIRMATION','PAYMENT','ADJUSTMENT'];
-const side=v=>{const n=Math.round(v*100);return n>0?'Cr (Payable)':n<0?'Dr (Receivable)':'';};
+const ORDER=['BANK CHARGES'];
+const side=v=>{const n=Math.round(v*100);return n>0?'Cr':n<0?'Dr':'';};
 const money=v=>fmt(Math.abs(Math.round(v*100)/100));
 function ledgerData(){
  const group=$('lgGroup').value,party=$('lgParty').value,cur=$('lgCur').value||'inr',from=$('lgFrom').value,to=$('lgTo').value;
  const period=r=>r.year+'-'+String(MONTHS.indexOf(r.month)+1).padStart(2,'0');
- const effect=(r,c)=>r.particulars==='PAYMENT'?-r[c]:Number(r[c]);
+ const effect=(r,c)=>Number(r[c]);
  const all=[];
  GROUPS.forEach((g,n)=>{if(group!==''&&Number(group)!==n)return;
   records.forEach(r=>{const p=r.party||'NIM';if(g.parties.includes(p)&&(!party||p===party)&&ORDER.includes(r.particulars))all.push({...r,party:p,group:g.name});});});
@@ -534,7 +660,7 @@ function ledgerData(){
   if(from&&period(r)<from){forward+=v;balance+=v;return;}
   if(!v)return;
   balance+=v;if(v<0)debit-=v;else credit+=v;
-  rows.push([r.particulars==='OPENING BALANCE'?'Opening':r.month+' '+r.year,r.group,r.party,r.particulars,v<0?money(v):'',v>0?money(v):'',money(balance),side(balance)]);
+  rows.push([r.particulars==='OPENING BALANCE'?'Opening':r.month+' '+r.year,r.group,r.party,ROW_LABEL[r.particulars]||r.particulars,v<0?money(v):'',v>0?money(v):'',money(balance),side(balance)]);
  });
  if(from)rows.unshift([from,'','','BALANCE BROUGHT FORWARD','','',money(forward),side(forward)]);
  rows.push(['','','','CLOSING / TOTAL',money(debit),money(credit),money(balance),side(balance)]);
@@ -543,8 +669,8 @@ function ledgerData(){
 const LG_HEAD=['PERIOD','GROUP','PARTY','PARTICULARS','DEBIT','CREDIT','BALANCE','DR / CR'];
 function renderLedger(){
  const d=ledgerData(),tr=(cells,tag='td')=>`<tr>${cells.map(c=>`<${tag}>${esc(c)}</${tag}>`).join('')}</tr>`;
- $('lgSummary').innerHTML=tr(['GROUP','PARTY','CLOSING BALANCE','USD','AED','INR'],'th')+d.sums.map(t=>tr([t.group,t.party,$('lgTo').value?'Up to '+$('lgTo').value:'To date',...CUR.map(c=>(money(t[c])+' '+side(t[c])).trim())])).join('');
- $('lgTable').innerHTML=tr(LG_HEAD.map((h,i)=>i>3&&i<7?h+' '+d.cur.toUpperCase():h),'th')+d.rows.map(r=>tr(r)).join('');
+ $('lgSummary').innerHTML=tr(['GROUP','PARTY','BANK CHARGES BALANCE','USD','AED','INR'],'th')+d.sums.map(t=>tr([t.group,t.party,$('lgTo').value?'Up to '+$('lgTo').value:'To date',...CUR.map(c=>(money(t[c])+' '+side(t[c])).trim())])).join('');
+ $('lgTable').innerHTML=tr(LG_HEAD.map((h,i)=>i>3&&i<7?h+' '+d.cur.toUpperCase():h),'th')+(d.rows.length===1?'<tr><td colspan="8" class="empty">No bank charges entries found.</td></tr>':'')+d.rows.map(r=>tr(r)).join('');
 }
 function ledgerParties(){
  const g=$('lgGroup').value,list=g===''?GROUPS.flatMap(x=>x.parties):GROUPS[g].parties;
@@ -716,7 +842,7 @@ function calculate(){
  $('oSummary').innerHTML=[['AED',f(demand),'TO TAKE'],['AED',f(reach),'RECEIVED'],['AED',f(-shortAed),label],['USD',f(-shortUsd),label],['USD',f(final,2),'TO TAKE FROM CLIENT']].map(r=>`<tr><td>${r[0]}</td><td class="r">${r[1]}</td><td><b>${r[2]}</b></td></tr>`).join('');
 }
 function exportCsv(){
- const data=[HEADS,...reportRows().map(r=>r.cells),['','','EXTRA PAID',...PARTIES.flatMap(p=>{const x=extra(grp(),p);return CUR.map(c=>x[c].toFixed(2));}),...['usd','aed'].map(c=>{const x=extra(grp(),null);return rate(x.inr,x[c])?.toFixed(c==='usd'?3:2)??'';})]];
+ const data=[HEADS,...reportRows().filter(r=>r.cls!=='gap').map(r=>r.cells.map((v,i)=>i===2?(ROW_LABEL[v]||v):v)),['','','NET BALANCE',...PARTIES.flatMap(p=>{const x=extra(grp(),p);return CUR.map(c=>x[c].toFixed(2));}),...['usd','aed'].map(c=>{const x=extra(grp(),null);return rate(x.inr,x[c])?.toFixed(c==='usd'?3:2)??'';})]];
  const csv=data.map(row=>row.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
  const url=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'})),a=document.createElement('a');a.href=url;a.download='Forex_PnL_'+GROUPS[tab].name.replace(/\W+/g,'_')+'.csv';a.click();URL.revokeObjectURL(url);
 }
